@@ -455,6 +455,31 @@
 
     .panel-body { padding: 8px; }
 
+    .adj-icon-strip {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 2px;
+      margin-bottom: 7px;
+      background: #252525;
+      padding: 3px;
+      border-radius: 2px;
+      border: 1px solid #1d1d1d;
+    }
+
+    .adj-icon-btn {
+      background: #363636;
+      color: #e0e0e0;
+      border: 1px solid #4a4a4a;
+      border-radius: 2px;
+      height: 20px;
+      font-size: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .adj-icon-btn:hover { background: var(--cs6-accent); color: #fff; }
+
     .control-row {
       display: flex;
       align-items: center;

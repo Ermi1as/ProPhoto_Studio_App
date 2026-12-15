@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProPhoto Studio CS6 - Polyglot Multi-Language Edition</title>
+  <title>ProPhoto Studio CS6 - Image Size, Adjustments & Print Sheet Edition</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -34,6 +34,7 @@
           <div class="dropdown-row" data-action="saveAsJpg"><span>Save for Web (JPEG High)...</span><span class="shortcut">Alt+Shift+Ctrl+S</span></div>
           <div class="menu-sep"></div>
           <div class="dropdown-row" data-action="generateA4PassportSheet"><span>Automate: A4 Passport Sheet</span><span class="shortcut">&#9656;</span></div>
+          <div class="dropdown-row" data-action="generateCardPrintSheet"><span>Automate: Dual-Sided Card A4 Print</span><span class="shortcut">&#9656;</span></div>
           <div class="dropdown-row" data-action="printDoc"><span>Print...</span><span class="shortcut">Ctrl+P</span></div>
         </div>
       </div>
@@ -52,6 +53,7 @@
         </div>
       </div>
 
+      <!-- Image Menu with Adjustments Submenu & Image Size... (Alt+Ctrl+I) -->
       <div class="menu-item" data-menu="imageMenu">
         Image
         <div class="dropdown-menu" id="imageMenu">
@@ -59,7 +61,8 @@
           <div class="dropdown-row" data-action="autoContrast"><span>Auto Contrast</span><span class="shortcut">Alt+Shift+Ctrl+L</span></div>
           <div class="dropdown-row" data-action="autoColor"><span>Auto Color</span><span class="shortcut">Shift+Ctrl+B</span></div>
           <div class="menu-sep"></div>
-          <div class="dropdown-row" data-action="openNewModal"><span>Image Size / New Canvas...</span><span class="shortcut">Alt+Ctrl+I</span></div>
+          <div class="dropdown-row" data-action="openImageSizeModal"><span>Image Size...</span><span class="shortcut">Alt+Ctrl+I</span></div>
+          <div class="dropdown-row" data-action="openNewModal"><span>Canvas / New Size...</span><span class="shortcut">Alt+Ctrl+C</span></div>
           <div class="dropdown-row" data-action="rotate90"><span>Image Rotation: 90&deg; CW</span><span class="shortcut">&#9656;</span></div>
           <div class="dropdown-row" data-action="cropToSelection"><span>Crop to Selection</span><span class="shortcut"></span></div>
           <div class="dropdown-row" data-action="openTrimModal"><span>Trim...</span><span class="shortcut"></span></div>
@@ -126,6 +129,7 @@
     </div>
 
     <div class="right-workspace-bar">
+      <button type="button" class="theme-toggle-btn" id="imageSizeTopBtn" title="Image Size (Alt+Ctrl+I)">Image Size</button>
       <button type="button" class="theme-toggle-btn" id="newDocTopBtn" title="Create New Document (Ctrl+N)">New (Ctrl+N)</button>
       <button type="button" class="theme-toggle-btn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
       <button type="button" class="theme-toggle-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
@@ -156,7 +160,7 @@
       <button type="button" class="cs6-btn" id="tfCancelBtn" title="Cancel Transform (Esc)">&#10005; Cancel</button>
     </div>
 
-    <!-- Passport Sheet & File Bar -->
+    <!-- Passport Sheet, Card A4 Sheet & File Bar -->
     <div class="opt-group">
       <input type="file" id="photoFileInput" accept="image/*" />
       <input type="file" id="placeLayerFileInput" accept="image/*" />
@@ -168,6 +172,7 @@
       <span class="opt-label">Top:</span>
       <input type="number" class="opt-input" id="passportMarginTop" value="15" min="0" max="250">
       <button type="button" class="cs6-btn primary" id="genPassportBtn">A4 Passport Sheet</button>
+      <button type="button" class="cs6-btn" id="genCardA4Btn" title="Tile card/ID onto A4 print sheet (Color or Grayscale)">A4 Card Sheet</button>
       <button type="button" class="cs6-btn" id="exportPngBtn">Export PNG</button>
     </div>
   </div>
@@ -239,7 +244,6 @@
 
       <div class="tool-divider"></div>
 
-      <!-- Foreground / Background Swatches -->
       <div class="color-swatches-box" title="Foreground / Background Colors (X: Swap, D: Default Black/White)">
         <div class="fg-swatch" id="fgSwatch"></div>
         <div class="bg-swatch" id="bgSwatch"></div>
@@ -265,7 +269,7 @@
       <div class="doc-workspace" id="docWorkspace">
         <div class="canvas-wrapper" id="canvasWrapper">
           <canvas id="cs6Canvas" width="840" height="600"></canvas>
-          <div class="canvas-drop-hint" id="canvasDropHint">Drag &amp; Drop an image file here, press Ctrl+N for New Document, or paste (Ctrl+V)</div>
+          <div class="canvas-drop-hint" id="canvasDropHint">Drag &amp; Drop an image file here, press Alt+Ctrl+I for Image Size, or paste (Ctrl+V)</div>
           <div class="marquee-box" id="marqueeBox"></div>
           <div class="transform-box" id="transformBox">
             <div class="transform-handle th-tl"></div>
@@ -279,7 +283,7 @@
       <div class="status-bar">
         <span id="statusZoom">100%</span>
         <span id="statusDims">Doc: 840 px &times; 600 px (300 ppi)</span>
-        <span id="statusTool">Tool: Quick Selection / Magic Wand (W)</span>
+        <span id="statusTool">Tool: Magic Wand Tool (W)</span>
       </div>
     </div>
 
@@ -314,7 +318,7 @@
         </div>
       </div>
 
-      <!-- CS6 ADJUSTMENTS Panel -->
+      <!-- CS6 ADJUSTMENTS Panel (Matching Image > Adjustments in screenshot) -->
       <div class="panel-box" id="adjPanelBox">
         <div class="panel-tabs">
           <div class="panel-tab-group">
@@ -323,6 +327,17 @@
           </div>
         </div>
         <div class="panel-body">
+          <div class="adj-icon-strip" title="CS6 Quick Adjustments">
+            <button type="button" class="adj-icon-btn" id="adjBrightContrastBtn" title="Brightness / Contrast">&#9728;</button>
+            <button type="button" class="adj-icon-btn" id="adjLevelsBtn" title="Levels">&#9683;</button>
+            <button type="button" class="adj-icon-btn" id="adjCurvesBtn" title="Curves">&#8767;</button>
+            <button type="button" class="adj-icon-btn" id="adjExposureBtn" title="Exposure">&#9681;</button>
+            <button type="button" class="adj-icon-btn" id="adjVibranceBtn" title="Vibrance">&#10024;</button>
+            <button type="button" class="adj-icon-btn" id="adjHueSatBtn" title="Hue / Saturation">&#9680;</button>
+            <button type="button" class="adj-icon-btn" id="adjColorBalanceBtn" title="Color Balance">&#9878;</button>
+            <button type="button" class="adj-icon-btn" id="adjBlackWhiteBtn" title="Black &amp; White (Grayscale)">BW</button>
+            <button type="button" class="adj-icon-btn" id="adjInvertBtn" title="Invert (Ctrl+I)">&#9682;</button>
+          </div>
           <div class="slider-row">
             <span>Bright</span>
             <input type="range" id="brightSlider" min="-60" max="60" value="0">
@@ -424,6 +439,91 @@
         </div>
       </div>
 
+    </div>
+  </div>
+
+  <!-- Authentic Adobe Photoshop "Image Size" Dialog (Alt+Ctrl+I) -->
+  <div class="modal-backdrop" id="imageSizeModal">
+    <div class="ps-new-dialog" style="width:430px;">
+      <div class="ps-new-titlebar">
+        <span>Image Size</span>
+        <span class="ps-new-close" id="closeImgSizeX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body">
+        <div class="ps-new-left">
+          <div style="font-weight:600; color:#222; margin-bottom:2px;">Pixel Dimensions: <span id="imgSizeCurrentMB">6.83M</span></div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeW" style="width:72px;">Width:</label>
+            <input type="number" id="imgSizeW" class="ps-new-input" value="2816" step="any" min="1" style="width:92px;">
+            <select id="imgSizeWUnit" class="ps-new-input" style="width:82px;">
+              <option value="pixels" selected>pixels</option>
+              <option value="percent">percent</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeH" style="width:72px;">Height:</label>
+            <input type="number" id="imgSizeH" class="ps-new-input" value="848" step="any" min="1" style="width:92px;">
+            <select id="imgSizeHUnit" class="ps-new-input" style="width:82px;">
+              <option value="pixels" selected>pixels</option>
+              <option value="percent">percent</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div style="font-weight:600; color:#222; margin-top:6px; margin-bottom:2px;">Document Size:</div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeW" style="width:72px;">Width:</label>
+            <input type="number" id="docSizeW" class="ps-new-input" value="39.111" step="any" min="0.1" style="width:92px;">
+            <select id="docSizeWUnit" class="ps-new-input" style="width:82px;">
+              <option value="inches" selected>inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeH" style="width:72px;">Height:</label>
+            <input type="number" id="docSizeH" class="ps-new-input" value="11.778" step="any" min="0.1" style="width:92px;">
+            <select id="docSizeHUnit" class="ps-new-input" style="width:82px;">
+              <option value="inches" selected>inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeRes" style="width:72px;">Resolution:</label>
+            <input type="number" id="imgSizeRes" class="ps-new-input" value="72" step="any" min="1" max="1200" style="width:92px;">
+            <select id="imgSizeResUnit" class="ps-new-input" style="width:82px;">
+              <option value="ppi" selected>pixels/inch</option>
+              <option value="ppcm">pixels/cm</option>
+            </select>
+          </div>
+
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeScaleStyles" checked> Scale Styles</label>
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeConstrain" checked> Constrain Proportions</label>
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeResample" checked> Resample Image:</label>
+          <select id="imgSizeInterp" class="ps-new-input" style="width:100%; margin-top:2px;">
+            <option value="bicubic" selected>Bicubic (best for smooth gradients)</option>
+            <option value="bilinear">Bilinear</option>
+            <option value="nearest">Nearest Neighbor (hard edges)</option>
+          </select>
+        </div>
+
+        <div class="ps-new-right" style="width:96px;">
+          <button type="button" class="ps-dialog-btn ok-default" id="okImgSizeBtn">OK</button>
+          <button type="button" class="ps-dialog-btn" id="cancelImgSizeBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn" id="autoImgSizeBtn">Auto...</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -580,6 +680,7 @@
       <div class="modal-title">Adobe Photoshop Keyboard Shortcuts</div>
       <table class="shortcut-table">
         <tr><td>New Document Dialog</td><td>Ctrl+N</td></tr>
+        <tr><td>Image Size Dialog</td><td>Alt+Ctrl+I</td></tr>
         <tr><td>Open / Drag &amp; Drop Image / Paste</td><td>Ctrl+O / Drop / Ctrl+V</td></tr>
         <tr><td>Move Tool</td><td>V</td></tr>
         <tr><td>Marquee Sub-Tools (Rect / Elliptical / Row / Col)</td><td>M / Shift + M</td></tr>
