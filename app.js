@@ -1036,10 +1036,10 @@
       renderComposite(); pushHistory('Gradient Fill (G)'); return;
     }
     if (activeSubTool === 'type') {
-      const txt = prompt('Enter text to place on canvas:', 'PASSPORT');
+      const txt = prompt('Enter Amharic (አማርኛ) or English text:', 'ኢትዮጵያ / PASSPORT');
       if (txt) {
         const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
-        lctx.font = `${document.getElementById('fontStyleSelect').value} ${document.getElementById('fontSizeInput').value}px "${document.getElementById('fontFamilySelect').value}"`;
+        lctx.font = `${document.getElementById('fontStyleSelect').value} ${document.getElementById('fontSizeInput').value}px ${document.getElementById('fontFamilySelect').value}`;
         lctx.fillStyle = document.getElementById('textColorPicker').value || '#000000'; lctx.fillText(txt, x, y);
         adjBaseSnapshot = null; renderComposite(); pushHistory('Type Tool (T)');
       }
@@ -1464,6 +1464,116 @@
     pushHistory(`Saved ${ext.toUpperCase()}: ${outFileName}`);
   }
 
+
+  function unpackRleScanline(u8, offset, endOffset, expectedLen) {
+    const out = new Uint8Array(expectedLen);
+    let p = offset;
+    let o = 0;
+    while (p < endOffset && o < expectedLen) {
+      const nByte = u8[p++];
+      const n = nByte >= 128 ? nByte - 256 : nByte;
+      if (n >= 0) {
+        const count = Math.min(n + 1, endOffset - p, expectedLen - o);
+        for (let k = 0; k < count; k++) out[o++] = u8[p++];
+      } else if (n > -128) {
+        const count = Math.min(1 - n, expectedLen - o);
+        const val = p < endOffset ? u8[p++] : 255;
+        for (let k = 0; k < count; k++) out[o++] = val;
+      }
+    }
+    return { out, nextOffset: p };
+  }
+
+  function decodePsdCompositePixels(view, u8, version, width, height, channels) {
+    if (width <= 0 || height <= 0 || width > 6000 || height > 6000) return null;
+    const lenFieldBytes = version === 2 ? 8 : 4;
+    let pos = 26;
+    if (pos + 4 > u8.length) return null;
+
+    // 1. Color Mode Data section
+    const colorModeLen = view.getUint32(pos, false);
+    pos += 4 + colorModeLen;
+    if (pos + 4 > u8.length) return null;
+
+    // 2. Image Resources section
+    const resLen = view.getUint32(pos, false);
+    pos += 4 + resLen;
+    if (pos + lenFieldBytes > u8.length) return null;
+
+    // 3. Layer and Mask Information section
+    const layerMaskLen = version === 2
+      ? Number(view.getBigUint64(pos, false))
+      : view.getUint32(pos, false);
+    pos += lenFieldBytes;
+    if (layerMaskLen >= 0 && pos + layerMaskLen <= u8.length) {
+      pos += layerMaskLen;
+    }
+
+    // 4. Image Data (composite) section
+    if (pos + 2 > u8.length) return null;
+    const compression = view.getUint16(pos, false);
+    pos += 2;
+
+    const planeCount = Math.min(4, Math.max(1, channels));
+    const totalPlanes = Math.max(1, channels);
+    const planeSize = width * height;
+    const planes = [];
+
+    if (compression === 0) {
+      // Uncompressed raw channel data
+      for (let c = 0; c < totalPlanes; c++) {
+        if (pos + planeSize > u8.length) return null;
+        planes.push(u8.subarray(pos, pos + planeSize));
+        pos += planeSize;
+      }
+    } else if (compression === 1) {
+      // PackBits RLE: row byte counts come first for all planes (totalPlanes * height entries)
+      const countEntryBytes = version === 2 ? 4 : 2;
+      const totalRows = totalPlanes * height;
+      const rowByteCounts = new Array(totalRows);
+      if (pos + totalRows * countEntryBytes > u8.length) return null;
+
+      for (let r = 0; r < totalRows; r++) {
+        rowByteCounts[r] = countEntryBytes === 4
+          ? view.getUint32(pos, false)
+          : view.getUint16(pos, false);
+        pos += countEntryBytes;
+      }
+
+      for (let c = 0; c < totalPlanes; c++) {
+        const planeBuf = new Uint8Array(planeSize);
+        let pOut = 0;
+        for (let y = 0; y < height; y++) {
+          const rIdx = c * height + y;
+          const byteLen = rowByteCounts[rIdx] || 0;
+          const rowEnd = Math.min(u8.length, pos + byteLen);
+          const { out: line } = unpackRleScanline(u8, pos, rowEnd, width);
+          planeBuf.set(line, pOut);
+          pOut += width;
+          pos = rowEnd;
+        }
+        planes.push(planeBuf);
+      }
+    } else {
+      return null;
+    }
+
+    if (planes.length < 1) return null;
+    const rPlane = planes[0];
+    const gPlane = planes[1] || rPlane;
+    const bPlane = planes[2] || rPlane;
+    const aPlane = planes[3] || null;
+
+    const rgba = new Uint8ClampedArray(planeSize * 4);
+    for (let p = 0; p < planeSize; p++) {
+      rgba[p * 4] = rPlane[p] ?? 255;
+      rgba[p * 4 + 1] = gPlane[p] ?? 255;
+      rgba[p * 4 + 2] = bPlane[p] ?? 255;
+      rgba[p * 4 + 3] = aPlane ? (aPlane[p] ?? 255) : 255;
+    }
+    return rgba;
+  }
+
   function parsePsdOrPsbBuffer(arrayBuffer, file) {
     const view = new DataView(arrayBuffer);
     const u8 = new Uint8Array(arrayBuffer);
@@ -1478,7 +1588,6 @@
     if (version !== 1 && version !== 2) {
       throw new Error(`The file '${file.name}' could not be opened (unsupported version ${version}).`);
     }
-
     const channels = view.getUint16(12, false);
     const height = view.getUint32(14, false);
     const width = view.getUint32(18, false);
@@ -1493,7 +1602,7 @@
     const safeH = Math.max(16, Math.min(4096, height || 600));
     const formatTag = version === 2 ? 'PSB' : 'PSD';
 
-    // Search Image Resources section for embedded app layer state
+    // 1. Check for embedded round-trip app layer JSON in resource 0x040A
     let parsedState = null;
     try {
       let pos = 26;
@@ -1551,7 +1660,7 @@
       return;
     }
 
-    // Reconstruct raw RGB planes if present in uncompressed PSD/PSB
+    // 2. Decode real Photoshop composite RGB/RLE/Raw image data
     const bgLayer = {
       name: 'Background',
       visible: true,
@@ -1571,31 +1680,22 @@
     };
 
     const lctx = docLayer.canvas.getContext('2d');
-    const planeSize = safeW * safeH;
-    const rawStart = arrayBuffer.byteLength - (Math.min(3, channels) * planeSize);
-    if (channels >= 3 && rawStart >= 38 && safeW * safeH <= 4096 * 4096) {
+    const decodedRgba = decodePsdCompositePixels(view, u8, version, safeW, safeH, channels);
+
+    if (decodedRgba) {
       const imgData = lctx.createImageData(safeW, safeH);
-      const outPx = imgData.data;
-      for (let p = 0; p < planeSize; p++) {
-        outPx[p * 4] = u8[rawStart + p];
-        outPx[p * 4 + 1] = u8[rawStart + planeSize + p];
-        outPx[p * 4 + 2] = u8[rawStart + 2 * planeSize + p];
-        outPx[p * 4 + 3] = 255;
-      }
+      imgData.data.set(decodedRgba);
       lctx.putImageData(imgData, 0, 0);
     } else {
-      lctx.fillStyle = '#f8f9fa';
+      lctx.fillStyle = '#ffffff';
       lctx.fillRect(0, 0, safeW, safeH);
-      lctx.strokeStyle = '#2d74da';
-      lctx.lineWidth = 4;
-      lctx.strokeRect(12, 12, safeW - 24, safeH - 24);
       lctx.fillStyle = '#1e1e1e';
-      lctx.font = 'bold 24px "Segoe UI", sans-serif';
-      lctx.fillText(`Imported ${formatTag} Document: ${file.name}`, 32, 54);
-      lctx.font = '15px "Segoe UI", sans-serif';
-      lctx.fillStyle = '#444444';
+      lctx.font = 'bold 20px "Segoe UI", sans-serif';
+      lctx.fillText(`${formatTag} Header Loaded: ${file.name} (${width}×${height} px, ${depth}-bit)`, 24, 46);
+      lctx.font = '13px "Segoe UI", sans-serif';
+      lctx.fillStyle = '#555555';
       const modeName = colorMode === 1 ? 'Grayscale' : (colorMode === 4 ? 'CMYK' : 'RGB');
-      lctx.fillText(`Format: ${formatTag} v${version} | Dimensions: ${width} × ${height} px | Depth: ${depth}-bit | Mode: ${modeName}`, 32, 82);
+      lctx.fillText(`Color Mode: ${modeName} | Channels: ${channels} | Ready for editing & export`, 24, 72);
     }
 
     applyLoadedDocument(outName, safeW, safeH, [bgLayer, docLayer], `Open ${formatTag}: ${outName}`);
@@ -1641,6 +1741,316 @@
     });
   }
 
+
+  // =========================================================================
+  // AUTOMATIC DEVICE DETECTION (PHONE / TABLET / PC) & TOUCH / STYLUS ENGINE
+  // =========================================================================
+  let deviceOverride = 'auto'; // 'auto' | 'phone' | 'tablet' | 'pc'
+
+  function detectDeviceType() {
+    if (deviceOverride !== 'auto') return deviceOverride;
+    const w = window.innerWidth || document.documentElement.clientWidth || 1024;
+    const h = window.innerHeight || document.documentElement.clientHeight || 768;
+    const minSide = Math.min(w, h);
+    const hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    const ua = (navigator.userAgent || '').toLowerCase();
+
+    const isMobileUA = /iphone|ipod|android.*mobile|windows phone|blackberry/.test(ua);
+    const isTabletUA = /ipad|tablet|playbook|silk|(android(?!.*mobile))/.test(ua);
+
+    if (isMobileUA || w <= 767) return 'phone';
+    if (isTabletUA || (hasTouch && minSide <= 1024 && w <= 1280)) return 'tablet';
+    return 'pc';
+  }
+
+  function applyResponsiveDeviceMode() {
+    const detected = detectDeviceType();
+    document.documentElement.setAttribute('data-device', detected);
+    document.body.setAttribute('data-device', detected);
+
+    const badge = document.getElementById('deviceModeBadge');
+    if (badge) {
+      const labelMap = { phone: 'Phone', tablet: 'Tablet', pc: 'PC' };
+      const prefix = deviceOverride === 'auto' ? 'Auto: ' : 'Mode: ';
+      badge.textContent = prefix + (labelMap[detected] || 'PC');
+    }
+
+    const hint = document.getElementById('canvasDropHint');
+    if (hint && hint.style.display !== 'none') {
+      if (detected === 'phone') {
+        hint.textContent = 'Tap Open PSD/PSB/Photo or Panels ☰ below';
+      } else if (detected === 'tablet') {
+        hint.textContent = 'Tap Open PSD/PSB/Photo, pinch to zoom, or open Panels ☰';
+      } else {
+        hint.textContent = 'Drop .PSD, .PSB (Large Format), or Image here, or press Ctrl+O';
+      }
+    }
+  }
+
+  const deviceBadgeEl = document.getElementById('deviceModeBadge');
+  if (deviceBadgeEl) {
+    deviceBadgeEl.addEventListener('click', () => {
+      const cycle = ['auto', 'phone', 'tablet', 'pc'];
+      deviceOverride = cycle[(cycle.indexOf(deviceOverride) + 1) % cycle.length];
+      applyResponsiveDeviceMode();
+    });
+  }
+
+  window.addEventListener('resize', applyResponsiveDeviceMode);
+  window.addEventListener('orientationchange', applyResponsiveDeviceMode);
+
+  // Mobile / Tablet Slide-Over Studio Panels Drawer
+  const rightDockEl = document.querySelector('.right-dock');
+  const drawerBackdropEl = document.getElementById('drawerBackdrop');
+  const mobilePanelsBtn = document.getElementById('mobilePanelsBtn');
+
+  function toggleStudioDrawer(forceState) {
+    if (!rightDockEl || !drawerBackdropEl) return;
+    const willOpen = typeof forceState === 'boolean' ? forceState : !rightDockEl.classList.contains('drawer-open');
+    rightDockEl.classList.toggle('drawer-open', willOpen);
+    drawerBackdropEl.classList.toggle('open', willOpen);
+  }
+
+  if (mobilePanelsBtn) {
+    mobilePanelsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleStudioDrawer();
+    });
+  }
+  if (drawerBackdropEl) {
+    drawerBackdropEl.addEventListener('click', () => toggleStudioDrawer(false));
+  }
+
+  // Long-press on Left Tool Dock for Touch Sub-Tool Flyout Menus
+  let longPressTimer = null;
+  document.querySelectorAll('.tool-slot[data-group]').forEach(slot => {
+    slot.addEventListener('touchstart', (e) => {
+      const flyout = slot.querySelector('.subtool-flyout');
+      if (!flyout) return;
+      longPressTimer = setTimeout(() => {
+        closeAllFlyouts();
+        flyout.classList.add('open');
+      }, 420);
+    }, { passive: true });
+    slot.addEventListener('touchend', () => {
+      if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+    });
+  });
+
+  // Touch & Two-Finger Pinch-to-Zoom Support on Canvas
+  let initialPinchDist = null;
+  let initialPinchZoom = 1;
+
+  function getTouchDistance(t1, t2) {
+    const dx = t1.clientX - t2.clientX;
+    const dy = t1.clientY - t2.clientY;
+    return Math.hypot(dx, dy);
+  }
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      isDrawing = false;
+      isSelecting = false;
+      initialPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
+      initialPinchZoom = zoomLevel;
+      return;
+    }
+    if (e.touches.length === 1) {
+      e.preventDefault();
+      const t = e.touches[0];
+      canvas.dispatchEvent(new MouseEvent('mousedown', {
+        clientX: t.clientX,
+        clientY: t.clientY,
+        bubbles: true
+      }));
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2 && initialPinchDist) {
+      e.preventDefault();
+      const newDist = getTouchDistance(e.touches[0], e.touches[1]);
+      const ratio = newDist / initialPinchDist;
+      zoomLevel = Math.max(0.25, Math.min(3.5, +(initialPinchZoom * ratio).toFixed(2)));
+      const wrapper = document.getElementById('canvasWrapper');
+      if (wrapper) wrapper.style.transform = `scale(${zoomLevel})`;
+      updateStatusBar();
+      return;
+    }
+    if (e.touches.length === 1) {
+      e.preventDefault();
+      const t = e.touches[0];
+      canvas.dispatchEvent(new MouseEvent('mousemove', {
+        clientX: t.clientX,
+        clientY: t.clientY,
+        bubbles: true
+      }));
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      initialPinchDist = null;
+    }
+    if (e.touches.length === 0) {
+      window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    }
+  });
+
+  applyResponsiveDeviceMode();
+
+
+  // =========================================================================
+  // AMHARIC TYPE TOOL & CRISP BARCODE GENERATOR (CODE-39 / ID BARCODE)
+  // =========================================================================
+  const CODE39_MAP = {
+    '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn',
+    '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw',
+    '8': 'wnnwnnwnn', '9': 'nnwwnnwnn', 'A': 'wnnnnwnnw', 'B': 'nnwnnwnnw',
+    'C': 'wnwnnwnnn', 'D': 'nnnnwwnnw', 'E': 'wnnnwwnnn', 'F': 'nnwnwwnnn',
+    'G': 'nnnnnwwnw', 'H': 'wnnnnwwnn', 'I': 'nnwnnwwnn', 'J': 'nnnnwwwnn',
+    'K': 'wnnnnnnww', 'L': 'nnwnnnnww', 'M': 'wnwnnnnwn', 'N': 'nnnnwnnww',
+    'O': 'wnnnwnnwn', 'P': 'nnwnwnnwn', 'Q': 'nnnnnnwww', 'R': 'wnnnnnwwn',
+    'S': 'nnwnnnwwn', 'T': 'nnnnwnwwn', 'U': 'wwnnnnnnw', 'V': 'nwwnnnnnw',
+    'W': 'wwwnnnnnn', 'X': 'nwnnwnnnw', 'Y': 'wwnnwnnnn', 'Z': 'nwwnwnnnn',
+    '-': 'nwnnnnwnw', '.': 'wwnnnnwnn', ' ': 'nwwnnnwnn', '$': 'nwnwnwnnn',
+    '/': 'nwnwnnnwn', '+': 'nwnnnwnwn', '%': 'nnnwnwnwn', '*': 'nwnnwnwnn'
+  };
+
+  function renderBarcodeToCanvas(targetCanvas, rawData, captionText, showText) {
+    const bctx = targetCanvas.getContext('2d');
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
+    bctx.fillStyle = '#ffffff';
+    bctx.fillRect(0, 0, w, h);
+
+    const sanitized = '*' + (rawData || '1234567890').toUpperCase().replace(/[^0-9A-Z\-\. \$\/\+%]/g, '') + '*';
+    const narrow = 2;
+    const wide = 5;
+    const gap = 2;
+
+    let totalUnits = 0;
+    for (let i = 0; i < sanitized.length; i++) {
+      const pat = CODE39_MAP[sanitized[i]] || CODE39_MAP['0'];
+      for (let j = 0; j < pat.length; j++) {
+        totalUnits += (pat[j] === 'w' ? wide : narrow);
+      }
+      totalUnits += gap;
+    }
+
+    const padX = 16;
+    const availW = Math.max(40, w - padX * 2);
+    const scaleX = availW / Math.max(1, totalUnits);
+    const textSpace = showText ? 22 : 8;
+    const barTop = 8;
+    const barH = Math.max(20, h - barTop - textSpace);
+
+    bctx.fillStyle = '#000000';
+    let curX = padX;
+    for (let i = 0; i < sanitized.length; i++) {
+      const pat = CODE39_MAP[sanitized[i]] || CODE39_MAP['0'];
+      for (let j = 0; j < pat.length; j++) {
+        const bw = (pat[j] === 'w' ? wide : narrow) * scaleX;
+        if (j % 2 === 0) {
+          bctx.fillRect(curX, barTop, Math.max(1, bw), barH);
+        }
+        curX += bw;
+      }
+      curX += gap * scaleX;
+    }
+
+    if (showText) {
+      const label = (captionText && captionText.trim()) ? captionText.trim() : rawData;
+      const selectedFont = document.getElementById('fontFamilySelect')?.value || "'Noto Sans Ethiopic', 'Nyala', sans-serif";
+      bctx.fillStyle = '#000000';
+      bctx.font = `bold 13px ${selectedFont}`;
+      bctx.textAlign = 'center';
+      bctx.fillText(label, w / 2, h - 5);
+      bctx.textAlign = 'start';
+    }
+  }
+
+  function updateBarcodePreview() {
+    const prevCanvas = document.getElementById('barcodePreviewCanvas');
+    if (!prevCanvas) return;
+    const bw = Math.max(120, Math.min(1200, parseInt(document.getElementById('barcodeWidthInput')?.value, 10) || 360));
+    const bh = Math.max(40, Math.min(400, parseInt(document.getElementById('barcodeHeightInput')?.value, 10) || 95));
+    prevCanvas.width = bw;
+    prevCanvas.height = bh;
+    renderBarcodeToCanvas(
+      prevCanvas,
+      document.getElementById('barcodeValueInput')?.value || '6254 8053 8294 1039',
+      document.getElementById('barcodeCaptionInput')?.value || '',
+      document.getElementById('barcodeShowText')?.checked !== false
+    );
+  }
+
+  function openBarcodeModal() {
+    const modal = document.getElementById('barcodeModal');
+    if (!modal) return;
+    modal.classList.add('show');
+    updateBarcodePreview();
+  }
+
+  ['barcodeValueInput', 'barcodeCaptionInput', 'barcodeWidthInput', 'barcodeHeightInput', 'barcodeShowText'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', updateBarcodePreview);
+      el.addEventListener('change', updateBarcodePreview);
+    }
+  });
+
+  const closeBarcodeX = document.getElementById('closeBarcodeModalX');
+  if (closeBarcodeX) closeBarcodeX.addEventListener('click', closeModals);
+  const cancelBarcodeBtn = document.getElementById('cancelBarcodeBtn');
+  if (cancelBarcodeBtn) cancelBarcodeBtn.addEventListener('click', closeModals);
+
+  const insertBarcodeBtn = document.getElementById('insertBarcodeBtn');
+  if (insertBarcodeBtn) {
+    insertBarcodeBtn.addEventListener('click', () => {
+      updateBarcodePreview();
+      const prevCanvas = document.getElementById('barcodePreviewCanvas');
+      if (!prevCanvas) return;
+      const layerCanvas = createLayerCanvas(canvas.width, canvas.height, null);
+      const px = Math.max(0, Math.floor((canvas.width - prevCanvas.width) / 2));
+      const py = Math.max(0, Math.floor((canvas.height - prevCanvas.height) / 2));
+      layerCanvas.getContext('2d').drawImage(prevCanvas, px, py);
+
+      const codeVal = document.getElementById('barcodeValueInput')?.value || 'Barcode';
+      layers.push({
+        name: `Barcode (${codeVal})`,
+        visible: true,
+        locked: false,
+        opacity: 100,
+        blendMode: 'source-over',
+        canvas: layerCanvas
+      });
+      selectedLayerIndex = layers.length - 1;
+      adjBaseSnapshot = null;
+      canvasDropHint.style.display = 'none';
+      closeModals();
+      renderLayersUI();
+      renderComposite();
+      pushHistory('Insert Barcode Layer');
+    });
+  }
+
+  const downloadBarcodeBtn = document.getElementById('downloadBarcodeBtn');
+  if (downloadBarcodeBtn) {
+    downloadBarcodeBtn.addEventListener('click', () => {
+      updateBarcodePreview();
+      const prevCanvas = document.getElementById('barcodePreviewCanvas');
+      if (!prevCanvas) return;
+      const link = document.createElement('a');
+      link.download = 'Barcode_300DPI.png';
+      link.href = prevCanvas.toDataURL('image/png', 1.0);
+      link.click();
+    });
+  }
+
+  const openBarcodeBtn = document.getElementById('openBarcodeBtn');
+  if (openBarcodeBtn) openBarcodeBtn.addEventListener('click', openBarcodeModal);
   resetDefaultColors();
   renderToolOptionsBar();
   initDefaultWorkspace('#ffffff', 'Background', true);

@@ -3218,6 +3218,116 @@
     pushHistory(`Saved ${ext.toUpperCase()}: ${outFileName}`);
   }
 
+
+  function unpackRleScanline(u8, offset, endOffset, expectedLen) {
+    const out = new Uint8Array(expectedLen);
+    let p = offset;
+    let o = 0;
+    while (p < endOffset && o < expectedLen) {
+      const nByte = u8[p++];
+      const n = nByte >= 128 ? nByte - 256 : nByte;
+      if (n >= 0) {
+        const count = Math.min(n + 1, endOffset - p, expectedLen - o);
+        for (let k = 0; k < count; k++) out[o++] = u8[p++];
+      } else if (n > -128) {
+        const count = Math.min(1 - n, expectedLen - o);
+        const val = p < endOffset ? u8[p++] : 255;
+        for (let k = 0; k < count; k++) out[o++] = val;
+      }
+    }
+    return { out, nextOffset: p };
+  }
+
+  function decodePsdCompositePixels(view, u8, version, width, height, channels) {
+    if (width <= 0 || height <= 0 || width > 6000 || height > 6000) return null;
+    const lenFieldBytes = version === 2 ? 8 : 4;
+    let pos = 26;
+    if (pos + 4 > u8.length) return null;
+
+    // 1. Color Mode Data section
+    const colorModeLen = view.getUint32(pos, false);
+    pos += 4 + colorModeLen;
+    if (pos + 4 > u8.length) return null;
+
+    // 2. Image Resources section
+    const resLen = view.getUint32(pos, false);
+    pos += 4 + resLen;
+    if (pos + lenFieldBytes > u8.length) return null;
+
+    // 3. Layer and Mask Information section
+    const layerMaskLen = version === 2
+      ? Number(view.getBigUint64(pos, false))
+      : view.getUint32(pos, false);
+    pos += lenFieldBytes;
+    if (layerMaskLen >= 0 && pos + layerMaskLen <= u8.length) {
+      pos += layerMaskLen;
+    }
+
+    // 4. Image Data (composite) section
+    if (pos + 2 > u8.length) return null;
+    const compression = view.getUint16(pos, false);
+    pos += 2;
+
+    const planeCount = Math.min(4, Math.max(1, channels));
+    const totalPlanes = Math.max(1, channels);
+    const planeSize = width * height;
+    const planes = [];
+
+    if (compression === 0) {
+      // Uncompressed raw channel data
+      for (let c = 0; c < totalPlanes; c++) {
+        if (pos + planeSize > u8.length) return null;
+        planes.push(u8.subarray(pos, pos + planeSize));
+        pos += planeSize;
+      }
+    } else if (compression === 1) {
+      // PackBits RLE: row byte counts come first for all planes (totalPlanes * height entries)
+      const countEntryBytes = version === 2 ? 4 : 2;
+      const totalRows = totalPlanes * height;
+      const rowByteCounts = new Array(totalRows);
+      if (pos + totalRows * countEntryBytes > u8.length) return null;
+
+      for (let r = 0; r < totalRows; r++) {
+        rowByteCounts[r] = countEntryBytes === 4
+          ? view.getUint32(pos, false)
+          : view.getUint16(pos, false);
+        pos += countEntryBytes;
+      }
+
+      for (let c = 0; c < totalPlanes; c++) {
+        const planeBuf = new Uint8Array(planeSize);
+        let pOut = 0;
+        for (let y = 0; y < height; y++) {
+          const rIdx = c * height + y;
+          const byteLen = rowByteCounts[rIdx] || 0;
+          const rowEnd = Math.min(u8.length, pos + byteLen);
+          const { out: line } = unpackRleScanline(u8, pos, rowEnd, width);
+          planeBuf.set(line, pOut);
+          pOut += width;
+          pos = rowEnd;
+        }
+        planes.push(planeBuf);
+      }
+    } else {
+      return null;
+    }
+
+    if (planes.length < 1) return null;
+    const rPlane = planes[0];
+    const gPlane = planes[1] || rPlane;
+    const bPlane = planes[2] || rPlane;
+    const aPlane = planes[3] || null;
+
+    const rgba = new Uint8ClampedArray(planeSize * 4);
+    for (let p = 0; p < planeSize; p++) {
+      rgba[p * 4] = rPlane[p] ?? 255;
+      rgba[p * 4 + 1] = gPlane[p] ?? 255;
+      rgba[p * 4 + 2] = bPlane[p] ?? 255;
+      rgba[p * 4 + 3] = aPlane ? (aPlane[p] ?? 255) : 255;
+    }
+    return rgba;
+  }
+
   function parsePsdOrPsbBuffer(arrayBuffer, file) {
     const view = new DataView(arrayBuffer);
     const u8 = new Uint8Array(arrayBuffer);
@@ -3232,7 +3342,6 @@
     if (version !== 1 && version !== 2) {
       throw new Error(`The file '${file.name}' could not be opened (unsupported version ${version}).`);
     }
-
     const channels = view.getUint16(12, false);
     const height = view.getUint32(14, false);
     const width = view.getUint32(18, false);
@@ -3247,7 +3356,7 @@
     const safeH = Math.max(16, Math.min(4096, height || 600));
     const formatTag = version === 2 ? 'PSB' : 'PSD';
 
-    // Search Image Resources section for embedded app layer state
+    // 1. Check for embedded round-trip app layer JSON in resource 0x040A
     let parsedState = null;
     try {
       let pos = 26;
@@ -3305,7 +3414,7 @@
       return;
     }
 
-    // Reconstruct raw RGB planes if present in uncompressed PSD/PSB
+    // 2. Decode real Photoshop composite RGB/RLE/Raw image data
     const bgLayer = {
       name: 'Background',
       visible: true,
@@ -3325,31 +3434,22 @@
     };
 
     const lctx = docLayer.canvas.getContext('2d');
-    const planeSize = safeW * safeH;
-    const rawStart = arrayBuffer.byteLength - (Math.min(3, channels) * planeSize);
-    if (channels >= 3 && rawStart >= 38 && safeW * safeH <= 4096 * 4096) {
+    const decodedRgba = decodePsdCompositePixels(view, u8, version, safeW, safeH, channels);
+
+    if (decodedRgba) {
       const imgData = lctx.createImageData(safeW, safeH);
-      const outPx = imgData.data;
-      for (let p = 0; p < planeSize; p++) {
-        outPx[p * 4] = u8[rawStart + p];
-        outPx[p * 4 + 1] = u8[rawStart + planeSize + p];
-        outPx[p * 4 + 2] = u8[rawStart + 2 * planeSize + p];
-        outPx[p * 4 + 3] = 255;
-      }
+      imgData.data.set(decodedRgba);
       lctx.putImageData(imgData, 0, 0);
     } else {
-      lctx.fillStyle = '#f8f9fa';
+      lctx.fillStyle = '#ffffff';
       lctx.fillRect(0, 0, safeW, safeH);
-      lctx.strokeStyle = '#2d74da';
-      lctx.lineWidth = 4;
-      lctx.strokeRect(12, 12, safeW - 24, safeH - 24);
       lctx.fillStyle = '#1e1e1e';
-      lctx.font = 'bold 24px "Segoe UI", sans-serif';
-      lctx.fillText(`Imported ${formatTag} Document: ${file.name}`, 32, 54);
-      lctx.font = '15px "Segoe UI", sans-serif';
-      lctx.fillStyle = '#444444';
+      lctx.font = 'bold 20px "Segoe UI", sans-serif';
+      lctx.fillText(`${formatTag} Header Loaded: ${file.name} (${width}×${height} px, ${depth}-bit)`, 24, 46);
+      lctx.font = '13px "Segoe UI", sans-serif';
+      lctx.fillStyle = '#555555';
       const modeName = colorMode === 1 ? 'Grayscale' : (colorMode === 4 ? 'CMYK' : 'RGB');
-      lctx.fillText(`Format: ${formatTag} v${version} | Dimensions: ${width} × ${height} px | Depth: ${depth}-bit | Mode: ${modeName}`, 32, 82);
+      lctx.fillText(`Color Mode: ${modeName} | Channels: ${channels} | Ready for editing & export`, 24, 72);
     }
 
     applyLoadedDocument(outName, safeW, safeH, [bgLayer, docLayer], `Open ${formatTag}: ${outName}`);
