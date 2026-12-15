@@ -373,7 +373,7 @@
     });
     if (historyStack.length > 25) historyStack.shift();
     historyIndex = historyStack.length - 1;
-    renderHistoryUI(); updateUndoRedoButtons();
+    renderHistoryUI(); updateUndoRedoButtons(); if (typeof scheduleSessionSave === 'function') scheduleSessionSave();
   }
 
   function applyHistoryState(idx) {
@@ -411,6 +411,7 @@
       }
     });
     updateStatusBar();
+    if (typeof scheduleSessionSave === 'function') scheduleSessionSave();
   }
 
   function syncLayerControlsUI() {
@@ -2717,166 +2718,168 @@
 
 
   // =========================================================================
-  // FULL CS6 RIGHT-CLICK SELECTION COMMANDS (FEATHER, STROKE, FILL, INVERSE, ETC.)
+  // AUTO-PERSIST EDITED FILE, LAYERS & HISTORY ACROSS F5 / PAGE REFRESH
   // =========================================================================
-  let savedAlphaChannelBounds = null;
-  let savedWorkPathBounds = null;
-  let isTransformingSelection = false;
+  const DB_NAME = 'ProPhotoStudioCS6_SessionDB';
+  const STORE_NAME = 'active_session';
+  let isRestoringSession = false;
+  let saveSessionTimer = null;
 
-  function selectInverseSelection() {
-    if (!hasValidSelection()) return;
-    // Invert to full canvas if selection doesn't fill canvas, or reset to outer margin
-    const { x, y, w, h } = selectionRect;
-    if (x > 0 || y > 0) {
-      selectionRect = { x: 0, y: 0, w: Math.max(20, x), h: canvas.height };
-    } else {
-      selectionRect = { x: Math.min(canvas.width - 20, x + w), y: 0, w: Math.max(20, canvas.width - (x + w)), h: canvas.height };
-    }
-    updateMarqueeVisual();
-    pushHistory('Select Inverse');
-  }
-
-  function applyFeatherSelectionDialog() {
-    if (!hasValidSelection()) {
-      alert('Make a selection first using Marquee (M) or Lasso (L).');
-      return;
-    }
-    const px = parseInt(prompt('Feather Radius (pixels):', String(toolState.feather || 5)), 10);
-    if (Number.isNaN(px) || px < 0) return;
-    toolState.feather = px;
-    const optF = document.getElementById('optFeather');
-    if (optF) optF.value = px;
-    selectionRect = {
-      x: Math.max(0, selectionRect.x - Math.floor(px / 2)),
-      y: Math.max(0, selectionRect.y - Math.floor(px / 2)),
-      w: Math.min(canvas.width, selectionRect.w + px),
-      h: Math.min(canvas.height, selectionRect.h + px)
-    };
-    updateMarqueeVisual();
-    pushHistory(`Feather Selection (${px} px)`);
-  }
-
-  function saveSelectionChannel() {
-    if (!hasValidSelection()) return;
-    savedAlphaChannelBounds = { ...selectionRect };
-    document.getElementById('statusTool').textContent = `Saved Selection to Channels (${selectionRect.w}×${selectionRect.h} px)`;
-    pushHistory('Save Selection');
-  }
-
-  function makeWorkPathFromSelection() {
-    if (!hasValidSelection()) return;
-    savedWorkPathBounds = { ...selectionRect };
-    document.getElementById('statusTool').textContent = `Created Work Path in Paths Panel (${selectionRect.w}×${selectionRect.h} px)`;
-    pushHistory('Make Work Path');
-  }
-
-  function startTransformSelectionMode() {
-    if (!hasValidSelection()) return;
-    isTransformingSelection = true;
-    const expand = parseInt(prompt('Scale Selection % (e.g. 110 to enlarge, 90 to shrink):', '105'), 10);
-    if (Number.isNaN(expand) || expand <= 5) {
-      isTransformingSelection = false;
-      return;
-    }
-    const factor = expand / 100;
-    const cx = selectionRect.x + selectionRect.w / 2;
-    const cy = selectionRect.y + selectionRect.h / 2;
-    const nw = Math.max(8, Math.min(canvas.width, Math.round(selectionRect.w * factor)));
-    const nh = Math.max(8, Math.min(canvas.height, Math.round(selectionRect.h * factor)));
-    selectionRect = {
-      x: Math.max(0, Math.min(canvas.width - nw, Math.round(cx - nw / 2))),
-      y: Math.max(0, Math.min(canvas.height - nh, Math.round(cy - nh / 2))),
-      w: nw,
-      h: nh
-    };
-    updateMarqueeVisual();
-    isTransformingSelection = false;
-    pushHistory(`Transform Selection (${expand}%)`);
-  }
-
-  function fillSelectionDialog() {
-    const target = layers[selectedLayerIndex];
-    if (!target || target.locked) {
-      alert('Select an unlocked layer to Fill.');
-      return;
-    }
-    const choice = (prompt('Fill with: 1 = Foreground Color, 2 = White, 3 = Background Color', '1') || '1').trim();
-    const lctx = target.canvas.getContext('2d');
-    if (choice === '2') lctx.fillStyle = '#ffffff';
-    else if (choice === '3') lctx.fillStyle = document.getElementById('bgColorPicker').value || '#ffffff';
-    else lctx.fillStyle = document.getElementById('fgColorPicker').value || '#000000';
-
-    if (hasValidSelection()) {
-      lctx.fillRect(selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h);
-    } else {
-      lctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    renderComposite();
-    pushHistory('Fill Selection');
-  }
-
-  function strokeSelectionDialog() {
-    if (!hasValidSelection()) {
-      alert('Select an area first to Stroke.');
-      return;
-    }
-    const target = layers[selectedLayerIndex];
-    if (!target || target.locked) {
-      alert('Select an unlocked layer to Stroke.');
-      return;
-    }
-    const widthPx = Math.max(1, Math.min(50, parseInt(prompt('Stroke Width (pixels):', '3'), 10) || 3));
-    const lctx = target.canvas.getContext('2d');
-    lctx.save();
-    lctx.strokeStyle = document.getElementById('fgColorPicker').value || '#000000';
-    lctx.lineWidth = widthPx;
-    if (activeSubTool === 'elliptical_marquee') {
-      lctx.beginPath();
-      lctx.ellipse(
-        selectionRect.x + selectionRect.w / 2,
-        selectionRect.y + selectionRect.h / 2,
-        selectionRect.w / 2,
-        selectionRect.h / 2,
-        0,
-        0,
-        Math.PI * 2
-      );
-      lctx.stroke();
-    } else {
-      lctx.strokeRect(selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h);
-    }
-    lctx.restore();
-    renderComposite();
-    pushHistory(`Stroke (${widthPx}px)`);
-  }
-
-  // Extend context menu click dispatch for all CS6 selection items
-  document.querySelectorAll('#canvasContextMenu .ctx-row').forEach(row => {
-    row.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const act = row.dataset.ctx;
-      closeCanvasContextMenu();
-      if (act === 'deselect') clearSelection();
-      else if (act === 'selectInverse') selectInverseSelection();
-      else if (act === 'feather') applyFeatherSelectionDialog();
-      else if (act === 'refineEdge') refineWhiteBg();
-      else if (act === 'saveSelection') saveSelectionChannel();
-      else if (act === 'makeWorkPath') makeWorkPathFromSelection();
-      else if (act === 'copy') copySelection(false);
-      else if (act === 'cut') cutSelection();
-      else if (act === 'paste') pasteInternalClipboard(lastContextClickCoords);
-      else if (act === 'layerViaCopy') layerViaCopySelection();
-      else if (act === 'layerViaCut') layerViaCutSelection();
-      else if (act === 'newLayer') addLayer();
-      else if (act === 'freeTransform') startFreeTransform();
-      else if (act === 'transformSelection') startTransformSelectionMode();
-      else if (act === 'fill') fillSelectionDialog();
-      else if (act === 'stroke') strokeSelectionDialog();
-      else if (act === 'contentAware') contentAwareFill();
+  function openSessionDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB not supported'));
+        return;
+      }
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
     });
+  }
+
+  async function saveSessionNow() {
+    if (isRestoringSession || !layers || layers.length === 0) return;
+    try {
+      const serializedLayers = layers.map(l => ({
+        name: l.name,
+        visible: !!l.visible,
+        locked: !!l.locked,
+        opacity: l.opacity ?? 100,
+        blendMode: l.blendMode || 'source-over',
+        dataUrl: l.canvas.toDataURL('image/png')
+      }));
+
+      const payload = {
+        docName,
+        docResolutionPPI,
+        docColorModeLabel,
+        width: canvas.width,
+        height: canvas.height,
+        selectedLayerIndex,
+        activeSubTool,
+        zoomLevel,
+        layers: serializedLayers,
+        savedAt: Date.now()
+      };
+
+      const db = await openSessionDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(payload, 'current');
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) {
+      // Fallback to localStorage if document is small
+      try {
+        const compactLayers = layers.map(l => ({
+          name: l.name,
+          visible: !!l.visible,
+          locked: !!l.locked,
+          opacity: l.opacity ?? 100,
+          blendMode: l.blendMode || 'source-over',
+          dataUrl: l.canvas.toDataURL('image/png')
+        }));
+        localStorage.setItem('ps_cs6_session_backup', JSON.stringify({
+          docName, docResolutionPPI, docColorModeLabel,
+          width: canvas.width, height: canvas.height,
+          selectedLayerIndex, activeSubTool, zoomLevel,
+          layers: compactLayers
+        }));
+      } catch (_) {}
+    }
+  }
+
+  function scheduleSessionSave() {
+    if (isRestoringSession) return;
+    if (saveSessionTimer) clearTimeout(saveSessionTimer);
+    saveSessionTimer = setTimeout(saveSessionNow, 180);
+  }
+
+  async function restoreSessionOnLoad() {
+    isRestoringSession = true;
+    try {
+      let data = null;
+      if (window.indexedDB) {
+        const db = await openSessionDB();
+        data = await new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const r = tx.objectStore(STORE_NAME).get('current');
+          r.onsuccess = () => resolve(r.result || null);
+          r.onerror = () => reject(r.error);
+        });
+      }
+      if (!data) {
+        const lsRaw = localStorage.getItem('ps_cs6_session_backup');
+        if (lsRaw) data = JSON.parse(lsRaw);
+      }
+
+      if (data && Array.isArray(data.layers) && data.layers.length > 0 && data.width > 0 && data.height > 0) {
+        docName = data.docName || 'Untitled-1';
+        docResolutionPPI = data.docResolutionPPI || 72;
+        docColorModeLabel = data.docColorModeLabel || 'RGB/8';
+        canvas.width = data.width;
+        canvas.height = data.height;
+        zoomLevel = data.zoomLevel || 1;
+        const wrapper = document.getElementById('canvasWrapper');
+        if (wrapper) wrapper.style.transform = `scale(${zoomLevel})`;
+        if (canvasDropHint) canvasDropHint.style.display = 'none';
+
+        const restored = data.layers.map(sl => ({
+          name: sl.name || 'Layer',
+          visible: sl.visible !== false,
+          locked: !!sl.locked,
+          opacity: sl.opacity ?? 100,
+          blendMode: sl.blendMode || 'source-over',
+          canvas: createLayerCanvas(canvas.width, canvas.height, null)
+        }));
+
+        layers = restored;
+        selectedLayerIndex = Math.max(0, Math.min(layers.length - 1, data.selectedLayerIndex ?? 0));
+        renderLayersUI();
+
+        await Promise.all(data.layers.map((sl, idx) => new Promise((resolve) => {
+          if (!sl.dataUrl || !restored[idx]) { resolve(); return; }
+          const img = new Image();
+          img.onload = () => {
+            restored[idx].canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = sl.dataUrl;
+        })));
+
+        historyStack = [];
+        historyIndex = -1;
+        adjBaseSnapshot = null;
+        if (typeof clearSelection === 'function') clearSelection();
+        renderLayersUI();
+        renderComposite();
+        pushHistory(`Restored Session: ${docName}`);
+        if (data.activeSubTool && subToolMeta[data.activeSubTool]) {
+          selectSubTool(data.activeSubTool, false);
+        }
+      }
+    } catch (e) {
+      // Ignore if no prior session exists
+    } finally {
+      isRestoringSession = false;
+    }
+  }
+
+  // Save immediately before F5 / page reload / close
+  window.addEventListener('beforeunload', () => {
+    saveSessionNow();
   });
 
   resetDefaultColors();
+  restoreSessionOnLoad();
   renderToolOptionsBar();
   initDefaultWorkspace('#ffffff', 'Background', true);
 })();
