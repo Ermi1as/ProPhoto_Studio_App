@@ -980,7 +980,7 @@
       const tmp = createLayerCanvas(w, h, null); tmp.getContext('2d').drawImage(l.canvas, x, y, w, h, 0, 0, w, h);
       l.canvas.width = w; l.canvas.height = h; l.canvas.getContext('2d').drawImage(tmp, 0, 0);
     });
-    canvas.width = w; canvas.height = h; adjBaseSnapshot = null; clearSelection(); renderComposite(); pushHistory('Crop');
+    canvas.width = w; canvas.height = h; adjBaseSnapshot = null; selectionRect = { x: 0, y: 0, w: Math.min(w, Math.max(20, Math.round(w * 0.5))), h: Math.min(h, Math.max(20, Math.round(h * 0.5))) }; updateMarqueeVisual(); renderComposite(); pushHistory('Crop');
   }
 
   function floodFillWhite(startX, startY, tolerance) {
@@ -1262,7 +1262,7 @@
     saveAsPsd,
     saveAsPsb,
     openNewModal, openImageSizeModal, triggerOpen, triggerPlaceLayer,
-    clearDocument: () => { canvas.width = 840; canvas.height = 600; sourcePhoto = null; docName = 'Untitled-1'; docResolutionPPI = 72; docColorModeLabel = 'RGB/8'; initDefaultWorkspace('#ffffff', 'Background', true); },
+    clearDocument: () => { closeAndDeleteCurrentDocument(); },
     saveAsPng, saveAsJpg, generateA4PassportSheet, generateCardPrintSheet, printDoc: () => window.print(), undoStep, redoStep,
     toggleFreeTransform: () => isFreeTransforming ? commitFreeTransform() : startFreeTransform(),
     contentAwareFill,
@@ -2877,6 +2877,95 @@
   window.addEventListener('beforeunload', () => {
     saveSessionNow();
   });
+
+
+  // =========================================================================
+  // CAPTURE-PHASE RIGHT-CLICK BLOCK OF BROWSER MENU + SELECTION PRESERVATION
+  // =========================================================================
+  window.addEventListener('mousedown', (e) => {
+    if (e.button === 2) {
+      const inCanvasArea = e.target && (
+        e.target.id === 'cs6Canvas' ||
+        e.target.id === 'canvasWrapper' ||
+        e.target.id === 'docWorkspace' ||
+        (e.target.closest && e.target.closest('#canvasWrapper'))
+      );
+      if (inCanvasArea) {
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  window.addEventListener('contextmenu', (e) => {
+    const inCanvasArea = e.target && (
+      e.target.id === 'cs6Canvas' ||
+      e.target.id === 'canvasWrapper' ||
+      e.target.id === 'docWorkspace' ||
+      (e.target.closest && e.target.closest('#canvasWrapper'))
+    );
+    if (inCanvasArea) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (typeof closeAllFlyouts === 'function') closeAllFlyouts();
+      const coords = (e.target.id === 'cs6Canvas' || (e.target.closest && e.target.closest('#canvasWrapper')))
+        ? getCanvasCoords(e)
+        : null;
+      if (typeof openCanvasContextMenu === 'function') {
+        openCanvasContextMenu(e.clientX, e.clientY, coords);
+      }
+    }
+  }, true);
+
+
+  // =========================================================================
+  // CLOSE / DELETE CURRENT FILE BUTTON (× ON DOCUMENT TAB & CTRL+W)
+  // =========================================================================
+  async function clearSavedSessionStorage() {
+    try {
+      localStorage.removeItem('ps_cs6_session_backup');
+    } catch (_) {}
+    try {
+      if (window.indexedDB) {
+        const db = await openSessionDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete('current');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+    } catch (_) {}
+  }
+
+  async function closeAndDeleteCurrentDocument() {
+    if (isFreeTransforming) cancelFreeTransform();
+    sourcePhoto = null;
+    pendingPsdRecoveryFile = null;
+    internalClipboardCanvas = null;
+    docName = 'Untitled-1';
+    docResolutionPPI = 72;
+    docColorModeLabel = 'RGB/8';
+    zoomLevel = 1;
+    const wrapper = document.getElementById('canvasWrapper');
+    if (wrapper) wrapper.style.transform = 'scale(1)';
+    canvas.width = 840;
+    canvas.height = 600;
+    initDefaultWorkspace('#ffffff', 'Background', true);
+    await clearSavedSessionStorage();
+    document.getElementById('statusTool').textContent = 'Closed current file (Untitled-1 ready)';
+  }
+
+  const closeDocTabBtnEl = document.getElementById('closeDocTabBtn');
+  if (closeDocTabBtnEl) {
+    closeDocTabBtnEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeAndDeleteCurrentDocument();
+    });
+    closeDocTabBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+  }
 
   resetDefaultColors();
   restoreSessionOnLoad();

@@ -1036,6 +1036,85 @@
     .rh-s  { bottom: -5px; left: 50%; margin-left: -4.5px; cursor: ns-resize; }
     .rh-se { bottom: -5px; right: -5px; cursor: nwse-resize; }
 
+
+    .canvas-context-menu {
+      z-index: 9999 !important;
+    }
+
+
+    /* Authentic Photoshop CS6 Right-Click Selection Context Menu (Matching Screenshot) */
+    .canvas-context-menu {
+      display: none;
+      position: fixed;
+      background-color: #f4f4f4;
+      color: #181818;
+      border: 1px solid #a8a8a8;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      min-width: 195px;
+      z-index: 99999 !important;
+      padding: 4px 0;
+      border-radius: 3px;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+    .canvas-context-menu.open {
+      display: block !important;
+    }
+    .canvas-context-menu .ctx-row {
+      padding: 4px 16px 4px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 11.5px;
+      color: #181818;
+      line-height: 1.35;
+    }
+    .canvas-context-menu .ctx-row:hover:not(.disabled) {
+      background-color: #1e78d6;
+      color: #ffffff;
+    }
+    .canvas-context-menu .ctx-row:hover:not(.disabled) .shortcut {
+      color: #e6f2ff;
+    }
+    .canvas-context-menu .ctx-row.disabled {
+      color: #9e9e9e;
+      opacity: 1;
+      pointer-events: none;
+    }
+    .canvas-context-menu .ctx-sep {
+      height: 1px;
+      background-color: #dcdcdc;
+      margin: 4px 6px;
+    }
+
+
+    /* Document Tab Close / Delete Current File Button (×) */
+    .doc-tab-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      margin-left: 6px;
+      border-radius: 2px;
+      color: #b8b8b8;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s;
+    }
+    .doc-tab-close:hover {
+      background-color: #c93b3b;
+      color: #ffffff;
+    }
+    html[data-device="phone"] .doc-tab-close,
+    html[data-device="tablet"] .doc-tab-close {
+      width: 22px;
+      height: 22px;
+      font-size: 14px;
+    }
+
   </style>
 </head>
 <body>
@@ -1355,6 +1434,7 @@
       <div class="doc-tabs-bar">
         <div class="doc-tab">
           <span id="docTabTitle">Untitled-1 @ 100% (RGB/8)</span>
+          <span class="doc-tab-close" id="closeDocTabBtn" title="Close &amp; Delete Current File (Ctrl+W)">&times;</span>
         </div>
       </div>
 
@@ -1560,6 +1640,718 @@
       </div>
 
     </div>
+  </div>
+
+  <!-- Authentic Adobe Photoshop "Image Size" Dialog (Alt+Ctrl+I) -->
+  <div class="modal-backdrop" id="imageSizeModal">
+    <div class="ps-new-dialog" style="width:430px;">
+      <div class="ps-new-titlebar">
+        <span>Image Size</span>
+        <span class="ps-new-close" id="closeImgSizeX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body">
+        <div class="ps-new-left">
+          <div style="font-weight:600; color:#222; margin-bottom:2px;">Pixel Dimensions: <span id="imgSizeCurrentMB">6.83M</span></div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeW" style="width:72px;">Width:</label>
+            <input type="number" id="imgSizeW" class="ps-new-input" value="2816" step="any" min="1" style="width:92px;">
+            <select id="imgSizeWUnit" class="ps-new-input" style="width:82px;">
+              <option value="pixels" selected>pixels</option>
+              <option value="percent">percent</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeH" style="width:72px;">Height:</label>
+            <input type="number" id="imgSizeH" class="ps-new-input" value="848" step="any" min="1" style="width:92px;">
+            <select id="imgSizeHUnit" class="ps-new-input" style="width:82px;">
+              <option value="pixels" selected>pixels</option>
+              <option value="percent">percent</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div style="font-weight:600; color:#222; margin-top:6px; margin-bottom:2px;">Document Size:</div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeW" style="width:72px;">Width:</label>
+            <input type="number" id="docSizeW" class="ps-new-input" value="39.111" step="any" min="0.1" style="width:92px;">
+            <select id="docSizeWUnit" class="ps-new-input" style="width:82px;">
+              <option value="inches" selected>inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeH" style="width:72px;">Height:</label>
+            <input type="number" id="docSizeH" class="ps-new-input" value="11.778" step="any" min="0.1" style="width:92px;">
+            <select id="docSizeHUnit" class="ps-new-input" style="width:82px;">
+              <option value="inches" selected>inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeRes" style="width:72px;">Resolution:</label>
+            <input type="number" id="imgSizeRes" class="ps-new-input" value="72" step="any" min="1" max="1200" style="width:92px;">
+            <select id="imgSizeResUnit" class="ps-new-input" style="width:82px;">
+              <option value="ppi" selected>pixels/inch</option>
+              <option value="ppcm">pixels/cm</option>
+            </select>
+          </div>
+
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeScaleStyles" checked> Scale Styles</label>
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeConstrain" checked> Constrain Proportions</label>
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeResample" checked> Resample Image:</label>
+          <select id="imgSizeInterp" class="ps-new-input" style="width:100%; margin-top:2px;">
+            <option value="bicubic" selected>Bicubic (best for smooth gradients)</option>
+            <option value="bilinear">Bilinear</option>
+            <option value="nearest">Nearest Neighbor (hard edges)</option>
+          </select>
+        </div>
+
+        <div class="ps-new-right" style="width:96px;">
+          <button type="button" class="ps-dialog-btn ok-default" id="okImgSizeBtn">OK</button>
+          <button type="button" class="ps-dialog-btn" id="cancelImgSizeBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn" id="autoImgSizeBtn">Auto...</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authentic Adobe Photoshop "New" Document Dialog (Ctrl+N) -->
+  <div class="modal-backdrop" id="newDocModal">
+    <div class="ps-new-dialog">
+      <div class="ps-new-titlebar">
+        <span>New</span>
+        <span class="ps-new-close" id="closeNewDocX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body">
+        <div class="ps-new-left">
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocName">Name:</label>
+            <input type="text" id="newDocName" class="ps-new-input" value="Untitled-1" style="flex:1;">
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docPresetSelect">Preset:</label>
+            <select id="docPresetSelect" class="ps-new-input" style="flex:1;">
+              <option value="clipboard">Clipboard</option>
+              <option value="default_ps">Default Photoshop Size</option>
+              <option value="us_paper">U.S. Paper</option>
+              <option value="intl_paper" selected>International Paper (A4 / A5)</option>
+              <option value="photo">Photo (Passport / 4x6 / 5x7)</option>
+              <option value="web">Web</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeSubSelect">Size:</label>
+            <select id="docSizeSubSelect" class="ps-new-input" style="flex:1;"></select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocW">Width:</label>
+            <input type="number" id="newDocW" class="ps-new-input" value="210" step="any" min="1" style="width:95px;">
+            <select id="newDocWUnit" class="ps-new-input" style="width:105px;">
+              <option value="pixels">pixels</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm" selected>mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocH">Height:</label>
+            <input type="number" id="newDocH" class="ps-new-input" value="297" step="any" min="1" style="width:95px;">
+            <select id="newDocHUnit" class="ps-new-input" style="width:105px;">
+              <option value="pixels">pixels</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm" selected>mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocRes">Resolution:</label>
+            <input type="number" id="newDocRes" class="ps-new-input" value="300" step="any" min="1" max="1200" style="width:95px;">
+            <select id="newDocResUnit" class="ps-new-input" style="width:105px;">
+              <option value="ppi" selected>pixels/inch</option>
+              <option value="ppcm">pixels/cm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocColorMode">Color Mode:</label>
+            <select id="newDocColorMode" class="ps-new-input" style="width:115px;">
+              <option value="RGB Color" selected>RGB Color</option>
+              <option value="Grayscale">Grayscale</option>
+              <option value="CMYK Color">CMYK Color</option>
+              <option value="Bitmap">Bitmap</option>
+            </select>
+            <select id="newDocBitDepth" class="ps-new-input" style="width:85px;">
+              <option value="8" selected>8 bit</option>
+              <option value="16">16 bit</option>
+              <option value="32">32 bit</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocBgContents">Background Contents:</label>
+            <select id="newDocBgContents" class="ps-new-input" style="flex:1;">
+              <option value="white" selected>White</option>
+              <option value="bg_color">Background Color</option>
+              <option value="transparent">Transparent</option>
+            </select>
+          </div>
+
+          <div class="ps-adv-toggle" id="psAdvToggle">
+            <span id="psAdvArrow">&#9662;</span>
+            <span>Advanced</span>
+          </div>
+
+          <div class="ps-advanced-section" id="psAdvancedSection">
+            <div class="ps-new-row">
+              <label class="ps-new-label" for="newDocColorProfile">Color Profile:</label>
+              <select id="newDocColorProfile" class="ps-new-input" style="flex:1;">
+                <option value="sRGB IEC61966-2.1" selected>Working RGB: sRGB IEC61966-2.1</option>
+                <option value="Adobe RGB (1998)">Adobe RGB (1998)</option>
+                <option value="ProPhoto RGB">ProPhoto RGB</option>
+                <option value="none">Don't Color Manage This Document</option>
+              </select>
+            </div>
+            <div class="ps-new-row">
+              <label class="ps-new-label" for="newDocPixelAspect">Pixel Aspect Ratio:</label>
+              <select id="newDocPixelAspect" class="ps-new-input" style="flex:1;">
+                <option value="square" selected>Square Pixels</option>
+                <option value="dv_ntsc">D1/DV NTSC (0.91)</option>
+                <option value="hdv_1080">HDV 1080/DVCPRO HD 720 (1.33)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-new-right">
+          <button type="button" class="ps-dialog-btn ok-default" id="okNewDocBtn">OK</button>
+          <button type="button" class="ps-dialog-btn" id="cancelNewDocBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn" id="savePresetBtn">Save Preset...</button>
+          <button type="button" class="ps-dialog-btn" id="deletePresetBtn" disabled>Delete Preset...</button>
+          <button type="button" class="ps-dialog-btn" id="deviceCentralBtn">Device Central...</button>
+
+          <div class="ps-image-size-box">
+            <span>Image Size:</span>
+            <strong id="psCalcImageSize">24.9M</strong>
+            <span id="psCalcPixelDims" style="font-size:10px; color:#555;">2480 &times; 3508 px</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trim Modal -->
+  <div class="modal-backdrop" id="trimModal">
+    <div class="modal-box">
+      <div class="modal-title">Trim Outer Borders</div>
+      <div class="modal-field">
+        <label>Based On:</label>
+        <select id="trimBasedOn">
+          <option value="white" selected>Top Left Pixel Color (White)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="cs6-btn" id="cancelTrimBtn">Cancel</button>
+        <button type="button" class="cs6-btn primary" id="okTrimBtn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop" id="shortcutsModal">
+    <div class="modal-box" style="width:410px;">
+      <div class="modal-title">Adobe Photoshop Keyboard Shortcuts</div>
+      <table class="shortcut-table">
+        <tr><td>New Document Dialog</td><td>Ctrl+N</td></tr>
+        <tr><td>Image Size Dialog</td><td>Alt+Ctrl+I</td></tr>
+        <tr><td>Open / Drag &amp; Drop Image / Paste</td><td>Ctrl+O / Drop / Ctrl+V</td></tr>
+        <tr><td>Move Tool</td><td>V</td></tr>
+        <tr><td>Marquee Sub-Tools (Rect / Elliptical / Row / Col)</td><td>M / Shift + M</td></tr>
+        <tr><td>Lasso Sub-Tools (Lasso / Polygonal / Magnetic)</td><td>L</td></tr>
+        <tr><td>Quick Selection / Magic Wand</td><td>W</td></tr>
+        <tr><td>Crop / Slice / Slice Select</td><td>C</td></tr>
+        <tr><td>Eyedropper Tool</td><td>I</td></tr>
+        <tr><td>Spot Healing / Healing / Patch / Red Eye</td><td>J</td></tr>
+        <tr><td>Brush / Pencil / Color Replacement</td><td>B</td></tr>
+        <tr><td>Clone Stamp / Pattern Stamp</td><td>S</td></tr>
+        <tr><td>Eraser / Gradient / Type</td><td>E / G / T</td></tr>
+        <tr><td>Hand (Pan) / Zoom</td><td>H (or Spacebar) / Z</td></tr>
+        <tr><td>Undo / Redo</td><td>Ctrl+Z / Ctrl+Shift+Z</td></tr>
+        <tr><td>Free Transform</td><td>Ctrl+T (Enter to Apply, Esc to Cancel)</td></tr>
+        <tr><td>Deselect</td><td>Ctrl+D</td></tr>
+        <tr><td>Duplicate Layer / New Layer</td><td>Ctrl+J / Ctrl+Shift+N</td></tr>
+        <tr><td>Swap / Reset Colors (Black &amp; White)</td><td>X / D</td></tr>
+      </table>
+      <div class="modal-actions">
+        <button type="button" class="cs6-btn primary" id="closeShortcutsBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- PSD / PSB Large-File Recovery & Alternative Modal -->
+  <div class="modal-backdrop" id="psbRecoveryModal">
+    <div class="ps-new-dialog" style="width:450px;">
+      <div class="ps-new-titlebar">
+        <span>Photoshop Large Document Alternative (.PSB)</span>
+        <span class="ps-new-close" id="closePsbModalX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body" style="flex-direction:column; gap:10px;">
+        <div id="psbErrorMessage" style="color:#8b0000; font-weight:600; line-height:1.45;">
+          The file could not be opened as a standard .PSD document.
+        </div>
+        <p style="color:#222; line-height:1.45;">
+          Photoshop's <strong>.PSD</strong> format is limited to 30,000&times;30,000 pixels and 2 GB file size, or strict header blocks.
+          Use the <strong>.PSB (Photoshop Big / Large Document Format)</strong> alternative to open, edit, and transfer this document across apps.
+        </p>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="ps-dialog-btn" id="psbCancelBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn ok-default" id="psbConvertOpenBtn">Open as .PSB Document</button>
+          <button type="button" class="ps-dialog-btn" id="psbExportBtn">Download .PSB File</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Barcode Generator Dialog -->
+  <div class="modal-backdrop" id="barcodeModal">
+    <div class="ps-new-dialog" style="width:420px;">
+      <div class="ps-new-titlebar">
+        <span>Generate Barcode (Code-39 / ID Barcode)</span>
+        <span class="ps-new-close" id="closeBarcodeModalX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body" style="flex-direction:column; gap:10px;">
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeValueInput" style="width:115px;">Barcode Data:</label>
+          <input type="text" id="barcodeValueInput" class="ps-new-input" value="6254 8053 8294 1039" style="flex:1;">
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeCaptionInput" style="width:115px;">Label (አማርኛ / EN):</label>
+          <input type="text" id="barcodeCaptionInput" class="ps-new-input" value="FIN: 6254 8053 8294 1039" style="flex:1; font-family:'Noto Sans Ethiopic','Nyala',sans-serif;">
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeWidthInput" style="width:115px;">Width &times; Height:</label>
+          <input type="number" id="barcodeWidthInput" class="ps-new-input" value="360" min="120" max="1200" style="width:75px;">
+          <span>&times;</span>
+          <input type="number" id="barcodeHeightInput" class="ps-new-input" value="95" min="40" max="400" style="width:75px;">
+          <span>px</span>
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeShowText" style="width:115px;">Options:</label>
+          <label style="color:#222; display:flex; align-items:center; gap:5px;">
+            <input type="checkbox" id="barcodeShowText" checked> Show human-readable text below bars
+          </label>
+        </div>
+        <div style="background:#fff; border:1px solid #999; padding:8px; text-align:center;">
+          <canvas id="barcodePreviewCanvas" width="360" height="95" style="max-width:100%; height:auto; display:block; margin:0 auto;"></canvas>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" class="ps-dialog-btn" id="cancelBarcodeBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn ok-default" id="insertBarcodeBtn">Place Barcode Layer</button>
+          <button type="button" class="ps-dialog-btn" id="downloadBarcodeBtn">Download PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- CS6 Canvas Right-Click Context Menu (Exact CS6 Selection Menu) -->
+  <div class="canvas-context-menu" id="canvasContextMenu">
+    <div class="ctx-row" id="ctxDeselect" data-ctx="deselect"><span>Deselect</span><span class="shortcut">Ctrl+D</span></div>
+    <div class="ctx-row" id="ctxSelectInverse" data-ctx="selectInverse"><span>Select Inverse</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxFeather" data-ctx="feather"><span>Feather...</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxRefineEdge" data-ctx="refineEdge"><span>Refine Edge...</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxSaveSelection" data-ctx="saveSelection"><span>Save Selection...</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxMakeWorkPath" data-ctx="makeWorkPath"><span>Make Work Path...</span><span class="shortcut"></span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxLayerViaCopy" data-ctx="layerViaCopy"><span>Layer via Copy</span><span class="shortcut">Ctrl+J</span></div>
+    <div class="ctx-row" id="ctxLayerViaCut" data-ctx="layerViaCut"><span>Layer via Cut</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxCopy" data-ctx="copy"><span>Copy</span><span class="shortcut">Ctrl+C</span></div>
+    <div class="ctx-row" id="ctxPaste" data-ctx="paste"><span>Paste</span><span class="shortcut">Ctrl+V</span></div>
+    <div class="ctx-row" id="ctxNewLayer" data-ctx="newLayer"><span>New Layer...</span><span class="shortcut"></span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxFreeTransform" data-ctx="freeTransform"><span>Free Transform</span><span class="shortcut">Ctrl+T</span></div>
+    <div class="ctx-row" id="ctxTransformSelection" data-ctx="transformSelection"><span>Transform Selection</span><span class="shortcut"></span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxFill" data-ctx="fill"><span>Fill...</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxStroke" data-ctx="stroke"><span>Stroke...</span><span class="shortcut"></span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row disabled" id="ctxLastFilter" data-ctx="lastFilter"><span>Last Filter</span><span class="shortcut"></span></div>
+    <div class="ctx-row disabled" id="ctxFade" data-ctx="fade"><span>Fade...</span><span class="shortcut"></span></div>
+  </div>
+
+  <!-- Authentic Adobe Photoshop "Image Size" Dialog (Alt+Ctrl+I) -->
+  <div class="modal-backdrop" id="imageSizeModal">
+    <div class="ps-new-dialog" style="width:430px;">
+      <div class="ps-new-titlebar">
+        <span>Image Size</span>
+        <span class="ps-new-close" id="closeImgSizeX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body">
+        <div class="ps-new-left">
+          <div style="font-weight:600; color:#222; margin-bottom:2px;">Pixel Dimensions: <span id="imgSizeCurrentMB">6.83M</span></div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeW" style="width:72px;">Width:</label>
+            <input type="number" id="imgSizeW" class="ps-new-input" value="2816" step="any" min="1" style="width:92px;">
+            <select id="imgSizeWUnit" class="ps-new-input" style="width:82px;">
+              <option value="pixels" selected>pixels</option>
+              <option value="percent">percent</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeH" style="width:72px;">Height:</label>
+            <input type="number" id="imgSizeH" class="ps-new-input" value="848" step="any" min="1" style="width:92px;">
+            <select id="imgSizeHUnit" class="ps-new-input" style="width:82px;">
+              <option value="pixels" selected>pixels</option>
+              <option value="percent">percent</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div style="font-weight:600; color:#222; margin-top:6px; margin-bottom:2px;">Document Size:</div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeW" style="width:72px;">Width:</label>
+            <input type="number" id="docSizeW" class="ps-new-input" value="39.111" step="any" min="0.1" style="width:92px;">
+            <select id="docSizeWUnit" class="ps-new-input" style="width:82px;">
+              <option value="inches" selected>inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeH" style="width:72px;">Height:</label>
+            <input type="number" id="docSizeH" class="ps-new-input" value="11.778" step="any" min="0.1" style="width:92px;">
+            <select id="docSizeHUnit" class="ps-new-input" style="width:82px;">
+              <option value="inches" selected>inches</option>
+              <option value="cm">cm</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="imgSizeRes" style="width:72px;">Resolution:</label>
+            <input type="number" id="imgSizeRes" class="ps-new-input" value="72" step="any" min="1" max="1200" style="width:92px;">
+            <select id="imgSizeResUnit" class="ps-new-input" style="width:82px;">
+              <option value="ppi" selected>pixels/inch</option>
+              <option value="ppcm">pixels/cm</option>
+            </select>
+          </div>
+
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeScaleStyles" checked> Scale Styles</label>
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeConstrain" checked> Constrain Proportions</label>
+          <label class="ps-adv-toggle" style="padding-left:12px;"><input type="checkbox" id="imgSizeResample" checked> Resample Image:</label>
+          <select id="imgSizeInterp" class="ps-new-input" style="width:100%; margin-top:2px;">
+            <option value="bicubic" selected>Bicubic (best for smooth gradients)</option>
+            <option value="bilinear">Bilinear</option>
+            <option value="nearest">Nearest Neighbor (hard edges)</option>
+          </select>
+        </div>
+
+        <div class="ps-new-right" style="width:96px;">
+          <button type="button" class="ps-dialog-btn ok-default" id="okImgSizeBtn">OK</button>
+          <button type="button" class="ps-dialog-btn" id="cancelImgSizeBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn" id="autoImgSizeBtn">Auto...</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authentic Adobe Photoshop "New" Document Dialog (Ctrl+N) -->
+  <div class="modal-backdrop" id="newDocModal">
+    <div class="ps-new-dialog">
+      <div class="ps-new-titlebar">
+        <span>New</span>
+        <span class="ps-new-close" id="closeNewDocX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body">
+        <div class="ps-new-left">
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocName">Name:</label>
+            <input type="text" id="newDocName" class="ps-new-input" value="Untitled-1" style="flex:1;">
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docPresetSelect">Preset:</label>
+            <select id="docPresetSelect" class="ps-new-input" style="flex:1;">
+              <option value="clipboard">Clipboard</option>
+              <option value="default_ps">Default Photoshop Size</option>
+              <option value="us_paper">U.S. Paper</option>
+              <option value="intl_paper" selected>International Paper (A4 / A5)</option>
+              <option value="photo">Photo (Passport / 4x6 / 5x7)</option>
+              <option value="web">Web</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeSubSelect">Size:</label>
+            <select id="docSizeSubSelect" class="ps-new-input" style="flex:1;"></select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocW">Width:</label>
+            <input type="number" id="newDocW" class="ps-new-input" value="210" step="any" min="1" style="width:95px;">
+            <select id="newDocWUnit" class="ps-new-input" style="width:105px;">
+              <option value="pixels">pixels</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm" selected>mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocH">Height:</label>
+            <input type="number" id="newDocH" class="ps-new-input" value="297" step="any" min="1" style="width:95px;">
+            <select id="newDocHUnit" class="ps-new-input" style="width:105px;">
+              <option value="pixels">pixels</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm" selected>mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocRes">Resolution:</label>
+            <input type="number" id="newDocRes" class="ps-new-input" value="300" step="any" min="1" max="1200" style="width:95px;">
+            <select id="newDocResUnit" class="ps-new-input" style="width:105px;">
+              <option value="ppi" selected>pixels/inch</option>
+              <option value="ppcm">pixels/cm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocColorMode">Color Mode:</label>
+            <select id="newDocColorMode" class="ps-new-input" style="width:115px;">
+              <option value="RGB Color" selected>RGB Color</option>
+              <option value="Grayscale">Grayscale</option>
+              <option value="CMYK Color">CMYK Color</option>
+              <option value="Bitmap">Bitmap</option>
+            </select>
+            <select id="newDocBitDepth" class="ps-new-input" style="width:85px;">
+              <option value="8" selected>8 bit</option>
+              <option value="16">16 bit</option>
+              <option value="32">32 bit</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocBgContents">Background Contents:</label>
+            <select id="newDocBgContents" class="ps-new-input" style="flex:1;">
+              <option value="white" selected>White</option>
+              <option value="bg_color">Background Color</option>
+              <option value="transparent">Transparent</option>
+            </select>
+          </div>
+
+          <div class="ps-adv-toggle" id="psAdvToggle">
+            <span id="psAdvArrow">&#9662;</span>
+            <span>Advanced</span>
+          </div>
+
+          <div class="ps-advanced-section" id="psAdvancedSection">
+            <div class="ps-new-row">
+              <label class="ps-new-label" for="newDocColorProfile">Color Profile:</label>
+              <select id="newDocColorProfile" class="ps-new-input" style="flex:1;">
+                <option value="sRGB IEC61966-2.1" selected>Working RGB: sRGB IEC61966-2.1</option>
+                <option value="Adobe RGB (1998)">Adobe RGB (1998)</option>
+                <option value="ProPhoto RGB">ProPhoto RGB</option>
+                <option value="none">Don't Color Manage This Document</option>
+              </select>
+            </div>
+            <div class="ps-new-row">
+              <label class="ps-new-label" for="newDocPixelAspect">Pixel Aspect Ratio:</label>
+              <select id="newDocPixelAspect" class="ps-new-input" style="flex:1;">
+                <option value="square" selected>Square Pixels</option>
+                <option value="dv_ntsc">D1/DV NTSC (0.91)</option>
+                <option value="hdv_1080">HDV 1080/DVCPRO HD 720 (1.33)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-new-right">
+          <button type="button" class="ps-dialog-btn ok-default" id="okNewDocBtn">OK</button>
+          <button type="button" class="ps-dialog-btn" id="cancelNewDocBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn" id="savePresetBtn">Save Preset...</button>
+          <button type="button" class="ps-dialog-btn" id="deletePresetBtn" disabled>Delete Preset...</button>
+          <button type="button" class="ps-dialog-btn" id="deviceCentralBtn">Device Central...</button>
+
+          <div class="ps-image-size-box">
+            <span>Image Size:</span>
+            <strong id="psCalcImageSize">24.9M</strong>
+            <span id="psCalcPixelDims" style="font-size:10px; color:#555;">2480 &times; 3508 px</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trim Modal -->
+  <div class="modal-backdrop" id="trimModal">
+    <div class="modal-box">
+      <div class="modal-title">Trim Outer Borders</div>
+      <div class="modal-field">
+        <label>Based On:</label>
+        <select id="trimBasedOn">
+          <option value="white" selected>Top Left Pixel Color (White)</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="cs6-btn" id="cancelTrimBtn">Cancel</button>
+        <button type="button" class="cs6-btn primary" id="okTrimBtn">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop" id="shortcutsModal">
+    <div class="modal-box" style="width:410px;">
+      <div class="modal-title">Adobe Photoshop Keyboard Shortcuts</div>
+      <table class="shortcut-table">
+        <tr><td>New Document Dialog</td><td>Ctrl+N</td></tr>
+        <tr><td>Image Size Dialog</td><td>Alt+Ctrl+I</td></tr>
+        <tr><td>Open / Drag &amp; Drop Image / Paste</td><td>Ctrl+O / Drop / Ctrl+V</td></tr>
+        <tr><td>Move Tool</td><td>V</td></tr>
+        <tr><td>Marquee Sub-Tools (Rect / Elliptical / Row / Col)</td><td>M / Shift + M</td></tr>
+        <tr><td>Lasso Sub-Tools (Lasso / Polygonal / Magnetic)</td><td>L</td></tr>
+        <tr><td>Quick Selection / Magic Wand</td><td>W</td></tr>
+        <tr><td>Crop / Slice / Slice Select</td><td>C</td></tr>
+        <tr><td>Eyedropper Tool</td><td>I</td></tr>
+        <tr><td>Spot Healing / Healing / Patch / Red Eye</td><td>J</td></tr>
+        <tr><td>Brush / Pencil / Color Replacement</td><td>B</td></tr>
+        <tr><td>Clone Stamp / Pattern Stamp</td><td>S</td></tr>
+        <tr><td>Eraser / Gradient / Type</td><td>E / G / T</td></tr>
+        <tr><td>Hand (Pan) / Zoom</td><td>H (or Spacebar) / Z</td></tr>
+        <tr><td>Undo / Redo</td><td>Ctrl+Z / Ctrl+Shift+Z</td></tr>
+        <tr><td>Free Transform</td><td>Ctrl+T (Enter to Apply, Esc to Cancel)</td></tr>
+        <tr><td>Deselect</td><td>Ctrl+D</td></tr>
+        <tr><td>Duplicate Layer / New Layer</td><td>Ctrl+J / Ctrl+Shift+N</td></tr>
+        <tr><td>Swap / Reset Colors (Black &amp; White)</td><td>X / D</td></tr>
+      </table>
+      <div class="modal-actions">
+        <button type="button" class="cs6-btn primary" id="closeShortcutsBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- PSD / PSB Large-File Recovery & Alternative Modal -->
+  <div class="modal-backdrop" id="psbRecoveryModal">
+    <div class="ps-new-dialog" style="width:450px;">
+      <div class="ps-new-titlebar">
+        <span>Photoshop Large Document Alternative (.PSB)</span>
+        <span class="ps-new-close" id="closePsbModalX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body" style="flex-direction:column; gap:10px;">
+        <div id="psbErrorMessage" style="color:#8b0000; font-weight:600; line-height:1.45;">
+          The file could not be opened as a standard .PSD document.
+        </div>
+        <p style="color:#222; line-height:1.45;">
+          Photoshop's <strong>.PSD</strong> format is limited to 30,000&times;30,000 pixels and 2 GB file size, or strict header blocks.
+          Use the <strong>.PSB (Photoshop Big / Large Document Format)</strong> alternative to open, edit, and transfer this document across apps.
+        </p>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button type="button" class="ps-dialog-btn" id="psbCancelBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn ok-default" id="psbConvertOpenBtn">Open as .PSB Document</button>
+          <button type="button" class="ps-dialog-btn" id="psbExportBtn">Download .PSB File</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Barcode Generator Dialog -->
+  <div class="modal-backdrop" id="barcodeModal">
+    <div class="ps-new-dialog" style="width:420px;">
+      <div class="ps-new-titlebar">
+        <span>Generate Barcode (Code-39 / ID Barcode)</span>
+        <span class="ps-new-close" id="closeBarcodeModalX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body" style="flex-direction:column; gap:10px;">
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeValueInput" style="width:115px;">Barcode Data:</label>
+          <input type="text" id="barcodeValueInput" class="ps-new-input" value="6254 8053 8294 1039" style="flex:1;">
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeCaptionInput" style="width:115px;">Label (አማርኛ / EN):</label>
+          <input type="text" id="barcodeCaptionInput" class="ps-new-input" value="FIN: 6254 8053 8294 1039" style="flex:1; font-family:'Noto Sans Ethiopic','Nyala',sans-serif;">
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeWidthInput" style="width:115px;">Width &times; Height:</label>
+          <input type="number" id="barcodeWidthInput" class="ps-new-input" value="360" min="120" max="1200" style="width:75px;">
+          <span>&times;</span>
+          <input type="number" id="barcodeHeightInput" class="ps-new-input" value="95" min="40" max="400" style="width:75px;">
+          <span>px</span>
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeShowText" style="width:115px;">Options:</label>
+          <label style="color:#222; display:flex; align-items:center; gap:5px;">
+            <input type="checkbox" id="barcodeShowText" checked> Show human-readable text below bars
+          </label>
+        </div>
+        <div style="background:#fff; border:1px solid #999; padding:8px; text-align:center;">
+          <canvas id="barcodePreviewCanvas" width="360" height="95" style="max-width:100%; height:auto; display:block; margin:0 auto;"></canvas>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" class="ps-dialog-btn" id="cancelBarcodeBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn ok-default" id="insertBarcodeBtn">Place Barcode Layer</button>
+          <button type="button" class="ps-dialog-btn" id="downloadBarcodeBtn">Download PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- CS6 Canvas Right-Click Context Menu -->
+  <div class="canvas-context-menu" id="canvasContextMenu">
+    <div class="ctx-row" id="ctxDeselect" data-ctx="deselect"><span>Deselect</span><span class="shortcut">Ctrl+D</span></div>
+    <div class="ctx-row" id="ctxSelectInverse" data-ctx="selectInverse"><span>Select Inverse</span><span class="shortcut">Shift+Ctrl+I</span></div>
+    <div class="ctx-row" id="ctxFeather" data-ctx="feather"><span>Feather...</span><span class="shortcut">Shift+F6</span></div>
+    <div class="ctx-row" id="ctxRefineEdge" data-ctx="refineEdge"><span>Refine Edge...</span><span class="shortcut">Alt+Ctrl+R</span></div>
+    <div class="ctx-row" id="ctxSaveSelection" data-ctx="saveSelection"><span>Save Selection...</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxMakeWorkPath" data-ctx="makeWorkPath"><span>Make Work Path...</span><span class="shortcut"></span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxCopy" data-ctx="copy"><span>Copy Selection</span><span class="shortcut">Ctrl+C</span></div>
+    <div class="ctx-row" id="ctxCut" data-ctx="cut"><span>Cut Selection</span><span class="shortcut">Ctrl+X</span></div>
+    <div class="ctx-row" id="ctxPaste" data-ctx="paste"><span>Paste (as New Layer)</span><span class="shortcut">Ctrl+V</span></div>
+    <div class="ctx-row" id="ctxLayerViaCopy" data-ctx="layerViaCopy"><span>Layer via Copy</span><span class="shortcut">Ctrl+J</span></div>
+    <div class="ctx-row" id="ctxLayerViaCut" data-ctx="layerViaCut"><span>Layer via Cut</span><span class="shortcut">Shift+Ctrl+J</span></div>
+    <div class="ctx-row" id="ctxNewLayer" data-ctx="newLayer"><span>New Layer...</span><span class="shortcut">Ctrl+Shift+N</span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxFreeTransform" data-ctx="freeTransform"><span>Free Transform</span><span class="shortcut">Ctrl+T</span></div>
+    <div class="ctx-row" id="ctxTransformSelection" data-ctx="transformSelection"><span>Transform Selection</span><span class="shortcut"></span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxFill" data-ctx="fill"><span>Fill...</span><span class="shortcut">Shift+F5</span></div>
+    <div class="ctx-row" id="ctxStroke" data-ctx="stroke"><span>Stroke...</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxCrop" data-ctx="crop"><span>Crop to Selection</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxContentAware" data-ctx="contentAware"><span>Content-Aware Fill</span><span class="shortcut"></span></div>
   </div>
 
   <!-- Authentic Adobe Photoshop "Image Size" Dialog (Alt+Ctrl+I) -->
@@ -2893,7 +3685,7 @@
       const tmp = createLayerCanvas(w, h, null); tmp.getContext('2d').drawImage(l.canvas, x, y, w, h, 0, 0, w, h);
       l.canvas.width = w; l.canvas.height = h; l.canvas.getContext('2d').drawImage(tmp, 0, 0);
     });
-    canvas.width = w; canvas.height = h; adjBaseSnapshot = null; clearSelection(); renderComposite(); pushHistory('Crop');
+    canvas.width = w; canvas.height = h; adjBaseSnapshot = null; selectionRect = { x: 0, y: 0, w: Math.min(w, Math.max(20, Math.round(w * 0.5))), h: Math.min(h, Math.max(20, Math.round(h * 0.5))) }; updateMarqueeVisual(); renderComposite(); pushHistory('Crop');
   }
 
   function floodFillWhite(startX, startY, tolerance) {
@@ -3175,7 +3967,7 @@
     saveAsPsd,
     saveAsPsb,
     openNewModal, openImageSizeModal, triggerOpen, triggerPlaceLayer,
-    clearDocument: () => { canvas.width = 840; canvas.height = 600; sourcePhoto = null; docName = 'Untitled-1'; docResolutionPPI = 72; docColorModeLabel = 'RGB/8'; initDefaultWorkspace('#ffffff', 'Background', true); },
+    clearDocument: () => { closeAndDeleteCurrentDocument(); },
     saveAsPng, saveAsJpg, generateA4PassportSheet, generateCardPrintSheet, printDoc: () => window.print(), undoStep, redoStep,
     toggleFreeTransform: () => isFreeTransforming ? commitFreeTransform() : startFreeTransform(),
     contentAwareFill,
@@ -4790,6 +5582,95 @@
   window.addEventListener('beforeunload', () => {
     saveSessionNow();
   });
+
+
+  // =========================================================================
+  // CAPTURE-PHASE RIGHT-CLICK BLOCK OF BROWSER MENU + SELECTION PRESERVATION
+  // =========================================================================
+  window.addEventListener('mousedown', (e) => {
+    if (e.button === 2) {
+      const inCanvasArea = e.target && (
+        e.target.id === 'cs6Canvas' ||
+        e.target.id === 'canvasWrapper' ||
+        e.target.id === 'docWorkspace' ||
+        (e.target.closest && e.target.closest('#canvasWrapper'))
+      );
+      if (inCanvasArea) {
+        e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+
+  window.addEventListener('contextmenu', (e) => {
+    const inCanvasArea = e.target && (
+      e.target.id === 'cs6Canvas' ||
+      e.target.id === 'canvasWrapper' ||
+      e.target.id === 'docWorkspace' ||
+      (e.target.closest && e.target.closest('#canvasWrapper'))
+    );
+    if (inCanvasArea) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (typeof closeAllFlyouts === 'function') closeAllFlyouts();
+      const coords = (e.target.id === 'cs6Canvas' || (e.target.closest && e.target.closest('#canvasWrapper')))
+        ? getCanvasCoords(e)
+        : null;
+      if (typeof openCanvasContextMenu === 'function') {
+        openCanvasContextMenu(e.clientX, e.clientY, coords);
+      }
+    }
+  }, true);
+
+
+  // =========================================================================
+  // CLOSE / DELETE CURRENT FILE BUTTON (× ON DOCUMENT TAB & CTRL+W)
+  // =========================================================================
+  async function clearSavedSessionStorage() {
+    try {
+      localStorage.removeItem('ps_cs6_session_backup');
+    } catch (_) {}
+    try {
+      if (window.indexedDB) {
+        const db = await openSessionDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete('current');
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+    } catch (_) {}
+  }
+
+  async function closeAndDeleteCurrentDocument() {
+    if (isFreeTransforming) cancelFreeTransform();
+    sourcePhoto = null;
+    pendingPsdRecoveryFile = null;
+    internalClipboardCanvas = null;
+    docName = 'Untitled-1';
+    docResolutionPPI = 72;
+    docColorModeLabel = 'RGB/8';
+    zoomLevel = 1;
+    const wrapper = document.getElementById('canvasWrapper');
+    if (wrapper) wrapper.style.transform = 'scale(1)';
+    canvas.width = 840;
+    canvas.height = 600;
+    initDefaultWorkspace('#ffffff', 'Background', true);
+    await clearSavedSessionStorage();
+    document.getElementById('statusTool').textContent = 'Closed current file (Untitled-1 ready)';
+  }
+
+  const closeDocTabBtnEl = document.getElementById('closeDocTabBtn');
+  if (closeDocTabBtnEl) {
+    closeDocTabBtnEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closeAndDeleteCurrentDocument();
+    });
+    closeDocTabBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+  }
 
   resetDefaultColors();
   restoreSessionOnLoad();
