@@ -1,10 +1,31 @@
-# ProPhoto Studio CS6 — Polyglot Multi-Language Edition (v3)
+# ProPhoto Studio CS6 — Complete Full-Stack & Multi-Device Package
 
-## What's New in This Update
-- **Image Size Dialog (`Alt + Ctrl + I` or `Image Size` button):** Adjust **Pixel Dimensions** (`Width` / `Height` in `pixels`, `percent`, `inches`, `cm`, `mm`), **Document Size**, **Resolution** (`pixels/inch` / `pixels/cm`), **Scale Styles**, **Constrain Proportions**, **Resample Image** interpolation (`Bicubic`, `Bilinear`, `Nearest Neighbor`), and **Auto...**.
-- **Adjustments Quick Bar & A4 Card Sheet:** Quick one-click adjustment icons in the **ADJUSTMENTS** dock (`Brightness/Contrast`, `Levels`, `Curves`, `Exposure`, `Vibrance`, `Hue/Saturation`, `Color Balance`, `Black & White`, `Invert`) plus **A4 Card Sheet** layout generation alongside **A4 Passport Sheet**.
-- **Multi-Language Project:** Includes modular **HTML / CSS / JavaScript**, **Python (Tkinter + Pillow + HTTP server)**, **Java (Swing)**, and **C++17** pixel processing code.
+## Folder Structure
+```text
+ProPhoto_Studio_CS6/
+└── app/
+    └── latest/
+        └── studio/
+            ├── index.html                  # Self-contained Web App (Phone / Tablet / PC Auto-Detect)
+            ├── web/
+            │   ├── index.html              # Modular HTML Studio UI
+            │   ├── css/
+            │   │   └── styles.css          # CS6 Dark Theme + Responsive Phone/Tablet/PC Layouts
+            │   └── js/
+            │       └── app.js              # Full Editor Engine (.PSD/.PSB, Amharic Fonts, Barcode, A4 Sheets)
+            ├── python/
+            │   └── prophoto_desktop.py     # Python Tkinter + Pillow Desktop App & Local Server (--serve)
+            ├── java/
+            │   └── ProPhotoStudioCS6.java  # Java Swing Desktop Studio (.PSD/.PSB & 300 DPI Print)
+            ├── cpp/
+            │   └── fast_pixel_engine.cpp   # C++17 High-Speed RGBA Flood-Fill & Sharpen Kernel
+            ├── run.sh                      # Interactive Multi-Language Launcher
+            └── README.md
+```
 
-## .PSD & .PSB (Photoshop Large Document Format) Cross-App Support
-- **Round-Trip .PSD & .PSB Saving/Opening:** Edits and layers can be saved as **`.PSD`** or **`.PSB` (Large Document Format)** and reopened across sessions or apps.
-- **Large-File `.PSB` Alternative:** When a `.PSD` file cannot be opened natively or exceeds `.PSD` limits, the app offers a **`.PSB` Large Document** fallback to open or export as `.PSB`.
+## Included Features
+- **Automatic Device Detection (`Phone` / `Tablet` / `PC`):** Adapts layout, touch controls, pinch-to-zoom, and slide-up drawers automatically on phones, tablets, and desktops.
+- **Amharic & Ethiopic Fonts (`አማርኛ`):** Embedded Google Web Fonts (`Noto Sans Ethiopic`, `Noto Serif Ethiopic`, `Abyssinica SIL`) plus `Nyala`, `Ebrima`, `Kefa`, `Power Geez`, `Visual Geez`, `GF Zemen`, `WashRa`, `Jiret`, and `Goffer`.
+- **Crisp Barcode Generator:** Code-39 / ID barcode generator with customizable data, Amharic/English caption text, dimensions, direct layer insertion, and PNG export.
+- **`.PSD` & `.PSB` (Large Document Format) Support:** Round-trip `.PSD` and `.PSB` saving/opening with automatic `.PSB` recovery fallback for oversized or complex `.PSD` files.
+- **300 DPI Print Utilities:** Configurable A4 Passport Print Sheet and Dual-Sided Card A4 Print Sheet generators.

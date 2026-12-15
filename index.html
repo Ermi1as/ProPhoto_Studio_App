@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ProPhoto Studio CS6 - Image Size, Adjustments & Print Sheet Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Abyssinica+SIL&family=Noto+Sans+Ethiopic:wght@400;700&family=Noto+Serif+Ethiopic:wght@400;700&display=swap" rel="stylesheet">
   <style>
     :root {
       --cs6-bg-darkest: #1e1e1e;
@@ -1332,10 +1335,26 @@
         <div class="panel-body">
           <div class="control-row">
             <select id="fontFamilySelect" style="flex:1.5;">
-              <option value="Segoe UI" selected>Segoe UI</option>
-              <option value="Arial">Arial</option>
-              <option value="Tahoma">Tahoma</option>
-              <option value="Times New Roman">Times New Roman</option>
+              <optgroup label="Amharic / Ethiopic Fonts (አማርኛ)">
+                <option value="'Noto Sans Ethiopic', 'Nyala', sans-serif" selected>Noto Sans Ethiopic (አማርኛ Sans)</option>
+                <option value="'Noto Serif Ethiopic', 'Nyala', serif">Noto Serif Ethiopic (አማርኛ Serif)</option>
+                <option value="'Abyssinica SIL', 'Nyala', serif">Abyssinica SIL (አማርኛ Classic)</option>
+                <option value="'Nyala', 'Noto Sans Ethiopic', serif">Nyala (Windows Ethiopic)</option>
+                <option value="'Ebrima', 'Noto Sans Ethiopic', sans-serif">Ebrima (Modern Ethiopic)</option>
+                <option value="'Kefa', 'Noto Serif Ethiopic', serif">Kefa (Apple Ethiopic)</option>
+                <option value="'Power Geez Unicode1', 'Nyala', serif">Power Geez Unicode</option>
+                <option value="'Visual Geez Unicode', 'Nyala', serif">Visual Geez Unicode</option>
+                <option value="'GF Zemen Primary', 'Nyala', serif">GF Zemen Primary</option>
+                <option value="'WashRa SemiBold', 'Nyala', sans-serif">WashRa (ዋሽራ)</option>
+                <option value="'Jiret', 'Nyala', sans-serif">Jiret (ጅረት)</option>
+                <option value="'Yigezu Bisrat Goffer', 'Nyala', serif">Goffer (ጎፈር)</option>
+              </optgroup>
+              <optgroup label="Standard Latin Fonts">
+                <option value="'Segoe UI', sans-serif">Segoe UI</option>
+                <option value="Arial, sans-serif">Arial</option>
+                <option value="Tahoma, sans-serif">Tahoma</option>
+                <option value="'Times New Roman', serif">Times New Roman</option>
+              </optgroup>
             </select>
             <select id="fontStyleSelect" style="flex:1;">
               <option value="bold" selected>Bold</option>
@@ -1685,6 +1704,48 @@
           <button type="button" class="ps-dialog-btn" id="psbCancelBtn">Cancel</button>
           <button type="button" class="ps-dialog-btn ok-default" id="psbConvertOpenBtn">Open as .PSB Document</button>
           <button type="button" class="ps-dialog-btn" id="psbExportBtn">Download .PSB File</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Barcode Generator Dialog -->
+  <div class="modal-backdrop" id="barcodeModal">
+    <div class="ps-new-dialog" style="width:420px;">
+      <div class="ps-new-titlebar">
+        <span>Generate Barcode (Code-39 / ID Barcode)</span>
+        <span class="ps-new-close" id="closeBarcodeModalX" title="Close">&#10005;</span>
+      </div>
+      <div class="ps-new-body" style="flex-direction:column; gap:10px;">
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeValueInput" style="width:115px;">Barcode Data:</label>
+          <input type="text" id="barcodeValueInput" class="ps-new-input" value="6254 8053 8294 1039" style="flex:1;">
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeCaptionInput" style="width:115px;">Label (አማርኛ / EN):</label>
+          <input type="text" id="barcodeCaptionInput" class="ps-new-input" value="FIN: 6254 8053 8294 1039" style="flex:1; font-family:'Noto Sans Ethiopic','Nyala',sans-serif;">
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeWidthInput" style="width:115px;">Width &times; Height:</label>
+          <input type="number" id="barcodeWidthInput" class="ps-new-input" value="360" min="120" max="1200" style="width:75px;">
+          <span>&times;</span>
+          <input type="number" id="barcodeHeightInput" class="ps-new-input" value="95" min="40" max="400" style="width:75px;">
+          <span>px</span>
+        </div>
+        <div class="ps-new-row">
+          <label class="ps-new-label" for="barcodeShowText" style="width:115px;">Options:</label>
+          <label style="color:#222; display:flex; align-items:center; gap:5px;">
+            <input type="checkbox" id="barcodeShowText" checked> Show human-readable text below bars
+          </label>
+        </div>
+        <div style="background:#fff; border:1px solid #999; padding:8px; text-align:center;">
+          <canvas id="barcodePreviewCanvas" width="360" height="95" style="max-width:100%; height:auto; display:block; margin:0 auto;"></canvas>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+          <button type="button" class="ps-dialog-btn" id="cancelBarcodeBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn ok-default" id="insertBarcodeBtn">Place Barcode Layer</button>
+          <button type="button" class="ps-dialog-btn" id="downloadBarcodeBtn">Download PNG</button>
         </div>
       </div>
     </div>
@@ -2729,10 +2790,10 @@
       renderComposite(); pushHistory('Gradient Fill (G)'); return;
     }
     if (activeSubTool === 'type') {
-      const txt = prompt('Enter text to place on canvas:', 'PASSPORT');
+      const txt = prompt('Enter Amharic (አማርኛ) or English text:', 'ኢትዮጵያ / PASSPORT');
       if (txt) {
         const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
-        lctx.font = `${document.getElementById('fontStyleSelect').value} ${document.getElementById('fontSizeInput').value}px "${document.getElementById('fontFamilySelect').value}"`;
+        lctx.font = `${document.getElementById('fontStyleSelect').value} ${document.getElementById('fontSizeInput').value}px ${document.getElementById('fontFamilySelect').value}`;
         lctx.fillStyle = document.getElementById('textColorPicker').value || '#000000'; lctx.fillText(txt, x, y);
         adjBaseSnapshot = null; renderComposite(); pushHistory('Type Tool (T)');
       }
@@ -3493,6 +3554,157 @@
 
   applyResponsiveDeviceMode();
 
+
+  // =========================================================================
+  // AMHARIC TYPE TOOL & CRISP BARCODE GENERATOR (CODE-39 / ID BARCODE)
+  // =========================================================================
+  const CODE39_MAP = {
+    '0': 'nnnwwnwnn', '1': 'wnnwnnnnw', '2': 'nnwwnnnnw', '3': 'wnwwnnnnn',
+    '4': 'nnnwwnnnw', '5': 'wnnwwnnnn', '6': 'nnwwwnnnn', '7': 'nnnwnnwnw',
+    '8': 'wnnwnnwnn', '9': 'nnwwnnwnn', 'A': 'wnnnnwnnw', 'B': 'nnwnnwnnw',
+    'C': 'wnwnnwnnn', 'D': 'nnnnwwnnw', 'E': 'wnnnwwnnn', 'F': 'nnwnwwnnn',
+    'G': 'nnnnnwwnw', 'H': 'wnnnnwwnn', 'I': 'nnwnnwwnn', 'J': 'nnnnwwwnn',
+    'K': 'wnnnnnnww', 'L': 'nnwnnnnww', 'M': 'wnwnnnnwn', 'N': 'nnnnwnnww',
+    'O': 'wnnnwnnwn', 'P': 'nnwnwnnwn', 'Q': 'nnnnnnwww', 'R': 'wnnnnnwwn',
+    'S': 'nnwnnnwwn', 'T': 'nnnnwnwwn', 'U': 'wwnnnnnnw', 'V': 'nwwnnnnnw',
+    'W': 'wwwnnnnnn', 'X': 'nwnnwnnnw', 'Y': 'wwnnwnnnn', 'Z': 'nwwnwnnnn',
+    '-': 'nwnnnnwnw', '.': 'wwnnnnwnn', ' ': 'nwwnnnwnn', '$': 'nwnwnwnnn',
+    '/': 'nwnwnnnwn', '+': 'nwnnnwnwn', '%': 'nnnwnwnwn', '*': 'nwnnwnwnn'
+  };
+
+  function renderBarcodeToCanvas(targetCanvas, rawData, captionText, showText) {
+    const bctx = targetCanvas.getContext('2d');
+    const w = targetCanvas.width;
+    const h = targetCanvas.height;
+    bctx.fillStyle = '#ffffff';
+    bctx.fillRect(0, 0, w, h);
+
+    const sanitized = '*' + (rawData || '1234567890').toUpperCase().replace(/[^0-9A-Z\-\. \$\/\+%]/g, '') + '*';
+    const narrow = 2;
+    const wide = 5;
+    const gap = 2;
+
+    let totalUnits = 0;
+    for (let i = 0; i < sanitized.length; i++) {
+      const pat = CODE39_MAP[sanitized[i]] || CODE39_MAP['0'];
+      for (let j = 0; j < pat.length; j++) {
+        totalUnits += (pat[j] === 'w' ? wide : narrow);
+      }
+      totalUnits += gap;
+    }
+
+    const padX = 16;
+    const availW = Math.max(40, w - padX * 2);
+    const scaleX = availW / Math.max(1, totalUnits);
+    const textSpace = showText ? 22 : 8;
+    const barTop = 8;
+    const barH = Math.max(20, h - barTop - textSpace);
+
+    bctx.fillStyle = '#000000';
+    let curX = padX;
+    for (let i = 0; i < sanitized.length; i++) {
+      const pat = CODE39_MAP[sanitized[i]] || CODE39_MAP['0'];
+      for (let j = 0; j < pat.length; j++) {
+        const bw = (pat[j] === 'w' ? wide : narrow) * scaleX;
+        if (j % 2 === 0) {
+          bctx.fillRect(curX, barTop, Math.max(1, bw), barH);
+        }
+        curX += bw;
+      }
+      curX += gap * scaleX;
+    }
+
+    if (showText) {
+      const label = (captionText && captionText.trim()) ? captionText.trim() : rawData;
+      const selectedFont = document.getElementById('fontFamilySelect')?.value || "'Noto Sans Ethiopic', 'Nyala', sans-serif";
+      bctx.fillStyle = '#000000';
+      bctx.font = `bold 13px ${selectedFont}`;
+      bctx.textAlign = 'center';
+      bctx.fillText(label, w / 2, h - 5);
+      bctx.textAlign = 'start';
+    }
+  }
+
+  function updateBarcodePreview() {
+    const prevCanvas = document.getElementById('barcodePreviewCanvas');
+    if (!prevCanvas) return;
+    const bw = Math.max(120, Math.min(1200, parseInt(document.getElementById('barcodeWidthInput')?.value, 10) || 360));
+    const bh = Math.max(40, Math.min(400, parseInt(document.getElementById('barcodeHeightInput')?.value, 10) || 95));
+    prevCanvas.width = bw;
+    prevCanvas.height = bh;
+    renderBarcodeToCanvas(
+      prevCanvas,
+      document.getElementById('barcodeValueInput')?.value || '6254 8053 8294 1039',
+      document.getElementById('barcodeCaptionInput')?.value || '',
+      document.getElementById('barcodeShowText')?.checked !== false
+    );
+  }
+
+  function openBarcodeModal() {
+    const modal = document.getElementById('barcodeModal');
+    if (!modal) return;
+    modal.classList.add('show');
+    updateBarcodePreview();
+  }
+
+  ['barcodeValueInput', 'barcodeCaptionInput', 'barcodeWidthInput', 'barcodeHeightInput', 'barcodeShowText'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', updateBarcodePreview);
+      el.addEventListener('change', updateBarcodePreview);
+    }
+  });
+
+  const closeBarcodeX = document.getElementById('closeBarcodeModalX');
+  if (closeBarcodeX) closeBarcodeX.addEventListener('click', closeModals);
+  const cancelBarcodeBtn = document.getElementById('cancelBarcodeBtn');
+  if (cancelBarcodeBtn) cancelBarcodeBtn.addEventListener('click', closeModals);
+
+  const insertBarcodeBtn = document.getElementById('insertBarcodeBtn');
+  if (insertBarcodeBtn) {
+    insertBarcodeBtn.addEventListener('click', () => {
+      updateBarcodePreview();
+      const prevCanvas = document.getElementById('barcodePreviewCanvas');
+      if (!prevCanvas) return;
+      const layerCanvas = createLayerCanvas(canvas.width, canvas.height, null);
+      const px = Math.max(0, Math.floor((canvas.width - prevCanvas.width) / 2));
+      const py = Math.max(0, Math.floor((canvas.height - prevCanvas.height) / 2));
+      layerCanvas.getContext('2d').drawImage(prevCanvas, px, py);
+
+      const codeVal = document.getElementById('barcodeValueInput')?.value || 'Barcode';
+      layers.push({
+        name: `Barcode (${codeVal})`,
+        visible: true,
+        locked: false,
+        opacity: 100,
+        blendMode: 'source-over',
+        canvas: layerCanvas
+      });
+      selectedLayerIndex = layers.length - 1;
+      adjBaseSnapshot = null;
+      canvasDropHint.style.display = 'none';
+      closeModals();
+      renderLayersUI();
+      renderComposite();
+      pushHistory('Insert Barcode Layer');
+    });
+  }
+
+  const downloadBarcodeBtn = document.getElementById('downloadBarcodeBtn');
+  if (downloadBarcodeBtn) {
+    downloadBarcodeBtn.addEventListener('click', () => {
+      updateBarcodePreview();
+      const prevCanvas = document.getElementById('barcodePreviewCanvas');
+      if (!prevCanvas) return;
+      const link = document.createElement('a');
+      link.download = 'Barcode_300DPI.png';
+      link.href = prevCanvas.toDataURL('image/png', 1.0);
+      link.click();
+    });
+  }
+
+  const openBarcodeBtn = document.getElementById('openBarcodeBtn');
+  if (openBarcodeBtn) openBarcodeBtn.addEventListener('click', openBarcodeModal);
   resetDefaultColors();
   renderToolOptionsBar();
   initDefaultWorkspace('#ffffff', 'Background', true);
