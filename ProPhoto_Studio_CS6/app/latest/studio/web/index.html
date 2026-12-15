@@ -48,6 +48,11 @@
           <div class="dropdown-row" id="menuUndoRow" data-action="undoStep"><span>Undo (Step Backward)</span><span class="shortcut">Ctrl+Z</span></div>
           <div class="dropdown-row" id="menuRedoRow" data-action="redoStep"><span>Redo (Step Forward)</span><span class="shortcut">Ctrl+Shift+Z</span></div>
           <div class="menu-sep"></div>
+          <div class="dropdown-row" data-action="copySelectionAction"><span>Copy Selection</span><span class="shortcut">Ctrl+C</span></div>
+          <div class="dropdown-row" data-action="cutSelectionAction"><span>Cut Selection</span><span class="shortcut">Ctrl+X</span></div>
+          <div class="dropdown-row" data-action="pasteSelectionAction"><span>Paste</span><span class="shortcut">Ctrl+V</span></div>
+          <div class="dropdown-row" data-action="layerViaCopyAction"><span>Layer via Copy</span><span class="shortcut">Ctrl+J</span></div>
+          <div class="menu-sep"></div>
           <div class="dropdown-row" data-action="toggleFreeTransform"><span>Free Transform</span><span class="shortcut">Ctrl+T</span></div>
           <div class="dropdown-row" data-action="contentAwareFill"><span>Content-Aware Fill (Selection)...</span><span class="shortcut">Shift+F5</span></div>
           <div class="dropdown-row" data-action="fillActiveLayerWithFg"><span>Fill with Foreground Color</span><span class="shortcut">Alt+Backspace</span></div>
@@ -150,6 +155,7 @@
     <div class="opt-group">
       <button type="button" class="cs6-btn" id="optUndoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
       <button type="button" class="cs6-btn" id="optRedoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
+      <button type="button" class="cs6-btn" id="optDeleteBtn" title="Delete Selection or Active Layer (Delete / Backspace)">&#128465; Delete</button>
     </div>
 
     <div class="opt-group" id="dynamicToolOptions"></div>
@@ -189,11 +195,17 @@
 
   <!-- Main Workspace -->
   <div class="main-area">
-    <!-- CS6 Left Vertical Tool Dock with Flyout Sub-Tool Menus -->
+    <!-- CS6 Left Vertical Tool Dock: Touch/Click shows alternative options immediately -->
     <div class="tools-panel" id="toolsPanel">
-      <div class="tool-slot" data-group="move" id="slot-move" title="Move Tool (V)">&#10021;</div>
+      <div class="tool-slot" data-group="move" id="slot-move" title="Move Tool (V) - Tap for options">&#10021;
+        <div class="subtool-flyout" id="flyout-move">
+          <div class="subtool-row active" data-subtool="move"><span class="sub-icon">&#10021;</span><span>Move Layer Tool</span><span class="sub-key">V</span></div>
+          <div class="subtool-row" data-subtool="free_transform_tool"><span class="sub-icon">&#8644;</span><span>Free Transform Layer</span><span class="sub-key">Ctrl+T</span></div>
+          <div class="subtool-row" data-subtool="duplicate_layer_tool"><span class="sub-icon">&#10697;</span><span>Duplicate Layer</span><span class="sub-key">Ctrl+J</span></div>
+        </div>
+      </div>
 
-      <div class="tool-slot" data-group="marquee" id="slot-marquee" title="Marquee Tools (M) - Click or right-click for sub-tools">&#11034;
+      <div class="tool-slot" data-group="marquee" id="slot-marquee" title="Marquee Tools (M) - Tap for options">&#11034;
         <div class="subtool-flyout" id="flyout-marquee">
           <div class="subtool-row active" data-subtool="rect_marquee"><span class="sub-icon">&#11034;</span><span>Rectangular Marquee Tool</span><span class="sub-key">M</span></div>
           <div class="subtool-row" data-subtool="elliptical_marquee"><span class="sub-icon">&#9711;</span><span>Elliptical Marquee Tool</span><span class="sub-key">M</span></div>
@@ -202,7 +214,7 @@
         </div>
       </div>
 
-      <div class="tool-slot" data-group="lasso" id="slot-lasso" title="Lasso Tools (L) - Click or right-click for sub-tools">&#10175;
+      <div class="tool-slot" data-group="lasso" id="slot-lasso" title="Lasso Tools (L) - Tap for options">&#10175;
         <div class="subtool-flyout" id="flyout-lasso">
           <div class="subtool-row active" data-subtool="lasso"><span class="sub-icon">&#10175;</span><span>Lasso Tool</span><span class="sub-key">L</span></div>
           <div class="subtool-row" data-subtool="polygonal_lasso"><span class="sub-icon">&#11041;</span><span>Polygonal Lasso Tool</span><span class="sub-key">L</span></div>
@@ -210,9 +222,15 @@
         </div>
       </div>
 
-      <div class="tool-slot active" data-group="magicwand" id="slot-magicwand" title="Quick Selection / Magic Wand Tool (W)">&#129668;</div>
+      <div class="tool-slot active" data-group="magicwand" id="slot-magicwand" title="Magic Wand & Background Tools (W) - Tap for options">&#129668;
+        <div class="subtool-flyout" id="flyout-magicwand">
+          <div class="subtool-row active" data-subtool="magicwand"><span class="sub-icon">&#129668;</span><span>Magic Wand Tool</span><span class="sub-key">W</span></div>
+          <div class="subtool-row" data-subtool="auto_white_bg_tool"><span class="sub-icon">&#9726;</span><span>Auto White Background</span><span class="sub-key"></span></div>
+          <div class="subtool-row" data-subtool="content_aware_tool"><span class="sub-icon">&#10024;</span><span>Content-Aware Fill Selection</span><span class="sub-key">Shift+F5</span></div>
+        </div>
+      </div>
 
-      <div class="tool-slot" data-group="crop" id="slot-crop" title="Crop & Slice Tools (C) - Click or right-click for sub-tools">&#9986;
+      <div class="tool-slot" data-group="crop" id="slot-crop" title="Crop & Slice Tools (C) - Tap for options">&#9986;
         <div class="subtool-flyout" id="flyout-crop">
           <div class="subtool-row active" data-subtool="crop"><span class="sub-icon">&#9986;</span><span>Crop Tool</span><span class="sub-key">C</span></div>
           <div class="subtool-row" data-subtool="slice"><span class="sub-icon">&#9984;</span><span>Slice Tool</span><span class="sub-key">C</span></div>
@@ -220,9 +238,15 @@
         </div>
       </div>
 
-      <div class="tool-slot" data-group="eyedropper" id="slot-eyedropper" title="Eyedropper Tool (I)">&#128167;</div>
+      <div class="tool-slot" data-group="eyedropper" id="slot-eyedropper" title="Eyedropper & Color Tools (I) - Tap for options">&#128167;
+        <div class="subtool-flyout" id="flyout-eyedropper">
+          <div class="subtool-row active" data-subtool="eyedropper"><span class="sub-icon">&#128167;</span><span>Eyedropper Tool</span><span class="sub-key">I</span></div>
+          <div class="subtool-row" data-subtool="swap_swatches_tool"><span class="sub-icon">&#8646;</span><span>Swap FG / BG Colors</span><span class="sub-key">X</span></div>
+          <div class="subtool-row" data-subtool="reset_swatches_tool"><span class="sub-icon">D</span><span>Reset Black / White</span><span class="sub-key">D</span></div>
+        </div>
+      </div>
 
-      <div class="tool-slot" data-group="healing" id="slot-healing" title="Healing Tools (J) - Click or right-click for sub-tools">&#129657;
+      <div class="tool-slot" data-group="healing" id="slot-healing" title="Healing Tools (J) - Tap for options">&#129657;
         <div class="subtool-flyout" id="flyout-healing">
           <div class="subtool-row active" data-subtool="spot_healing"><span class="sub-icon">&#129657;</span><span>Spot Healing Brush Tool</span><span class="sub-key">J</span></div>
           <div class="subtool-row" data-subtool="healing_brush"><span class="sub-icon">&#10010;</span><span>Healing Brush Tool</span><span class="sub-key">J</span></div>
@@ -231,7 +255,7 @@
         </div>
       </div>
 
-      <div class="tool-slot" data-group="brush" id="slot-brush" title="Brush & Pencil Tools (B) - Click or right-click for sub-tools">&#128396;
+      <div class="tool-slot" data-group="brush" id="slot-brush" title="Brush & Pencil Tools (B) - Tap for options">&#128396;
         <div class="subtool-flyout" id="flyout-brush">
           <div class="subtool-row active" data-subtool="brush"><span class="sub-icon">&#128396;</span><span>Brush Tool</span><span class="sub-key">B</span></div>
           <div class="subtool-row" data-subtool="pencil"><span class="sub-icon">&#9999;</span><span>Pencil Tool</span><span class="sub-key">B</span></div>
@@ -239,18 +263,47 @@
         </div>
       </div>
 
-      <div class="tool-slot" data-group="stamp" id="slot-stamp" title="Stamp Tools (S) - Click or right-click for sub-tools">S
+      <div class="tool-slot" data-group="stamp" id="slot-stamp" title="Stamp Tools (S) - Tap for options">S
         <div class="subtool-flyout" id="flyout-stamp">
           <div class="subtool-row active" data-subtool="clone_stamp"><span class="sub-icon">S</span><span>Clone Stamp Tool</span><span class="sub-key">S</span></div>
           <div class="subtool-row" data-subtool="pattern_stamp"><span class="sub-icon">&#9638;</span><span>Pattern Stamp Tool</span><span class="sub-key">S</span></div>
         </div>
       </div>
 
-      <div class="tool-slot" data-group="eraser" id="slot-eraser" title="Eraser Tool (E)">&#9647;</div>
-      <div class="tool-slot" data-group="gradient" id="slot-gradient" title="Gradient Tool (G)">&#9635;</div>
-      <div class="tool-slot" data-group="type" id="slot-type" title="Horizontal Type Tool (T)">T</div>
-      <div class="tool-slot" data-group="hand" id="slot-hand" title="Hand / Pan Tool (H or hold Spacebar)">&#9995;</div>
-      <div class="tool-slot" data-group="zoom" id="slot-zoom" title="Zoom Tool (Z)">&#128269;</div>
+      <div class="tool-slot" data-group="eraser" id="slot-eraser" title="Eraser Tools (E) - Tap for options">&#9647;
+        <div class="subtool-flyout" id="flyout-eraser">
+          <div class="subtool-row active" data-subtool="eraser"><span class="sub-icon">&#9647;</span><span>Eraser Tool</span><span class="sub-key">E</span></div>
+          <div class="subtool-row" data-subtool="clear_layer_tool"><span class="sub-icon">&#10005;</span><span>Clear Layer / Selection</span><span class="sub-key">Del</span></div>
+        </div>
+      </div>
+
+      <div class="tool-slot" data-group="gradient" id="slot-gradient" title="Gradient & Fill Tools (G) - Tap for options">&#9635;
+        <div class="subtool-flyout" id="flyout-gradient">
+          <div class="subtool-row active" data-subtool="gradient"><span class="sub-icon">&#9635;</span><span>Gradient Tool</span><span class="sub-key">G</span></div>
+          <div class="subtool-row" data-subtool="fill_fg_tool"><span class="sub-icon">&#9632;</span><span>Fill Foreground Color</span><span class="sub-key">Alt+Bksp</span></div>
+        </div>
+      </div>
+
+      <div class="tool-slot" data-group="type" id="slot-type" title="Type & Barcode Tools (T) - Tap for options">T
+        <div class="subtool-flyout" id="flyout-type">
+          <div class="subtool-row active" data-subtool="type"><span class="sub-icon">T</span><span>Type Tool (Amharic / EN)</span><span class="sub-key">T</span></div>
+          <div class="subtool-row" data-subtool="barcode_tool"><span class="sub-icon">&#9776;</span><span>Generate Barcode</span><span class="sub-key"></span></div>
+        </div>
+      </div>
+
+      <div class="tool-slot" data-group="hand" id="slot-hand" title="Hand / Pan Tool (H) - Tap for options">&#9995;
+        <div class="subtool-flyout" id="flyout-hand">
+          <div class="subtool-row active" data-subtool="hand"><span class="sub-icon">&#9995;</span><span>Hand / Pan Tool</span><span class="sub-key">H</span></div>
+          <div class="subtool-row" data-subtool="rotate_90_tool"><span class="sub-icon">&#8635;</span><span>Rotate Canvas 90&deg; CW</span><span class="sub-key"></span></div>
+        </div>
+      </div>
+
+      <div class="tool-slot" data-group="zoom" id="slot-zoom" title="Zoom Tool (Z) - Tap for options">&#128269;
+        <div class="subtool-flyout" id="flyout-zoom">
+          <div class="subtool-row active" data-subtool="zoom"><span class="sub-icon">&#128269;</span><span>Zoom Tool</span><span class="sub-key">Z</span></div>
+          <div class="subtool-row" data-subtool="fit_screen_tool"><span class="sub-icon">100%</span><span>Reset Zoom (100%)</span><span class="sub-key">Ctrl+0</span></div>
+        </div>
+      </div>
 
       <div class="tool-divider"></div>
 
@@ -281,6 +334,18 @@
           <canvas id="cs6Canvas" width="840" height="600"></canvas>
           <div class="canvas-drop-hint" id="canvasDropHint">Drag &amp; Drop an image file here, press Alt+Ctrl+I for Image Size, or paste (Ctrl+V)</div>
           <div class="marquee-box" id="marqueeBox"></div>
+
+          <div class="move-resize-box" id="moveResizeBox">
+            <div class="resize-handle rh-nw" data-handle="nw" title="Drag to enlarge / shrink"></div>
+            <div class="resize-handle rh-n"  data-handle="n"  title="Drag to adjust top height"></div>
+            <div class="resize-handle rh-ne" data-handle="ne" title="Drag to enlarge / shrink"></div>
+            <div class="resize-handle rh-w"  data-handle="w"  title="Drag to adjust left width"></div>
+            <div class="resize-handle rh-e"  data-handle="e"  title="Drag to adjust right width"></div>
+            <div class="resize-handle rh-sw" data-handle="sw" title="Drag to enlarge / shrink"></div>
+            <div class="resize-handle rh-s"  data-handle="s"  title="Drag to adjust bottom height"></div>
+            <div class="resize-handle rh-se" data-handle="se" title="Drag to enlarge / shrink"></div>
+          </div>
+
           <div class="transform-box" id="transformBox">
             <div class="transform-handle th-tl"></div>
             <div class="transform-handle th-tr"></div>
@@ -796,6 +861,24 @@
         </div>
       </div>
     </div>
+  </div>
+
+
+  <!-- CS6 Canvas Right-Click Context Menu -->
+  <div class="canvas-context-menu" id="canvasContextMenu">
+    <div class="ctx-row" id="ctxCopy" data-ctx="copy"><span>Copy Selection</span><span class="shortcut">Ctrl+C</span></div>
+    <div class="ctx-row" id="ctxCut" data-ctx="cut"><span>Cut Selection</span><span class="shortcut">Ctrl+X</span></div>
+    <div class="ctx-row" id="ctxPaste" data-ctx="paste"><span>Paste (as New Layer)</span><span class="shortcut">Ctrl+V</span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxLayerViaCopy" data-ctx="layerViaCopy"><span>Layer via Copy</span><span class="shortcut">Ctrl+J</span></div>
+    <div class="ctx-row" id="ctxLayerViaCut" data-ctx="layerViaCut"><span>Layer via Cut</span><span class="shortcut">Shift+Ctrl+J</span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxContentAware" data-ctx="contentAware"><span>Content-Aware Fill...</span><span class="shortcut">Shift+F5</span></div>
+    <div class="ctx-row" id="ctxFillWhite" data-ctx="fillWhite"><span>Fill with White</span><span class="shortcut"></span></div>
+    <div class="ctx-row" id="ctxFillFg" data-ctx="fillFg"><span>Fill with Foreground</span><span class="shortcut">Alt+Bksp</span></div>
+    <div class="ctx-row" id="ctxCrop" data-ctx="crop"><span>Crop to Selection</span><span class="shortcut"></span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-row" id="ctxDeselect" data-ctx="deselect"><span>Deselect</span><span class="shortcut">Ctrl+D</span></div>
   </div>
 
   <script src="js/app.js"></script>

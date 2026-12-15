@@ -163,6 +163,9 @@
         <input type="number" class="opt-input" id="optFixedW" value="${toolState.fixedW}" placeholder="auto">
         <span class="opt-label">Height:</span>
         <input type="number" class="opt-input" id="optFixedH" value="${toolState.fixedH}" placeholder="auto">
+        <button type="button" class="cs6-btn primary" id="optCopySelBtn" title="Copy Selection (Ctrl+C)">Copy</button>
+        <button type="button" class="cs6-btn" id="optLayerCopyBtn" title="Duplicate Selection to New Layer (Ctrl+J)">Layer via Copy</button>
+        <button type="button" class="cs6-btn" id="optPasteSelBtn" title="Paste Copied Selection (Ctrl+V)">Paste</button>
         <button type="button" class="cs6-btn" id="optRefineEdgeBtn">Refine Edge...</button>
         <button type="button" class="cs6-btn" id="optContentAwareBtn">Content-Aware Fill</button>
       `;
@@ -171,6 +174,9 @@
         <span class="opt-label">Feather:</span>
         <input type="number" class="opt-input" id="optFeather" value="${toolState.feather}" min="0" max="250"> px
         <label class="opt-label"><input type="checkbox" id="optAntiAlias" ${toolState.antiAlias ? 'checked' : ''}> Anti-alias</label>
+        <button type="button" class="cs6-btn primary" id="optCopySelBtn" title="Copy Selection (Ctrl+C)">Copy</button>
+        <button type="button" class="cs6-btn" id="optLayerCopyBtn" title="Duplicate Selection to New Layer (Ctrl+J)">Layer via Copy</button>
+        <button type="button" class="cs6-btn" id="optPasteSelBtn" title="Paste Copied Selection (Ctrl+V)">Paste</button>
         <button type="button" class="cs6-btn" id="optRefineEdgeBtn">Refine Edge...</button>
         <button type="button" class="cs6-btn" id="optContentAwareBtn">Content-Aware Fill</button>
       `;
@@ -195,6 +201,13 @@
         <span class="opt-label">Tolerance:</span>
         <input type="number" class="opt-input" id="optTolerance" value="${toolState.wandTolerance}" min="1" max="200">
         <button type="button" class="cs6-btn" id="optAutoWhiteBgBtn">Auto White BG</button>
+        <button type="button" class="cs6-btn" id="optFreeTransformBtn">Free Transform (Ctrl+T)</button>
+      `;
+    } else if (activeSubTool === 'move') {
+      html += `
+        <label class="opt-label"><input type="checkbox" id="optKeepAspect" ${keepResizeAspect ? 'checked' : ''}> Keep Ratio</label>
+        <button type="button" class="cs6-btn" id="optEnlargeBtn" title="Enlarge layer by +15%">Enlarge (+15%)</button>
+        <button type="button" class="cs6-btn" id="optDelargeBtn" title="Shrink / Delarge layer by -15%">Shrink (-15%)</button>
         <button type="button" class="cs6-btn" id="optFreeTransformBtn">Free Transform (Ctrl+T)</button>
       `;
     } else {
@@ -235,6 +248,14 @@
     if (fwInp) fwInp.addEventListener('input', (e) => { toolState.fixedW = e.target.value; });
     const fhInp = document.getElementById('optFixedH');
     if (fhInp) fhInp.addEventListener('input', (e) => { toolState.fixedH = e.target.value; });
+
+    const copySelBtn = document.getElementById('optCopySelBtn');
+    if (copySelBtn) copySelBtn.addEventListener('click', () => copySelection(false));
+    const layerCopyBtn = document.getElementById('optLayerCopyBtn');
+    if (layerCopyBtn) layerCopyBtn.addEventListener('click', layerViaCopySelection);
+    const pasteSelBtn = document.getElementById('optPasteSelBtn');
+    if (pasteSelBtn) pasteSelBtn.addEventListener('click', () => pasteInternalClipboard(null));
+
     const refBtn = document.getElementById('optRefineEdgeBtn');
     if (refBtn) refBtn.addEventListener('click', () => refineWhiteBg());
     const caBtn = document.getElementById('optContentAwareBtn');
@@ -261,6 +282,14 @@
     if (tolInp) tolInp.addEventListener('input', (e) => { toolState.wandTolerance = parseInt(e.target.value, 10) || 42; });
     const awbBtn = document.getElementById('optAutoWhiteBgBtn');
     if (awbBtn) awbBtn.addEventListener('click', refineWhiteBg);
+
+    const kaCb = document.getElementById('optKeepAspect');
+    if (kaCb) kaCb.addEventListener('change', (e) => { keepResizeAspect = e.target.checked; });
+    const enlBtn = document.getElementById('optEnlargeBtn');
+    if (enlBtn) enlBtn.addEventListener('click', () => scaleLayerFromBounds(1.15, 1.15));
+    const delBtn = document.getElementById('optDelargeBtn');
+    if (delBtn) delBtn.addEventListener('click', () => scaleLayerFromBounds(0.85, 0.85));
+
     const ftBtn = document.getElementById('optFreeTransformBtn');
     if (ftBtn) ftBtn.addEventListener('click', startFreeTransform);
   }
@@ -373,6 +402,7 @@
   }
 
   function renderComposite() {
+    if (typeof updateMoveResizeOverlay === 'function') setTimeout(updateMoveResizeOverlay, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     layers.forEach(l => {
       if (l.visible) {
@@ -1301,6 +1331,13 @@
     if (e.code === 'Space' && !e.repeat) { e.preventDefault(); if (activeSubTool !== 'hand') { previousSubToolBeforeSpace = activeSubTool; selectSubTool('hand'); } return; }
     if (isFreeTransforming) { if (e.key === 'Enter') { e.preventDefault(); commitFreeTransform(); return; } else if (e.key === 'Escape') { e.preventDefault(); cancelFreeTransform(); return; } }
 
+    // Delete or Backspace key deletes active selection or unlocked layer (desktop & mobile keyboards)
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      performDeleteAction();
+      return;
+    }
+
     const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase();
     if (mod) {
       if (e.altKey && key === 'i') { e.preventDefault(); openImageSizeModal(); }
@@ -1310,7 +1347,10 @@
       else if ((key === 'z' && e.shiftKey) || key === 'y') { e.preventDefault(); redoStep(); }
       else if (key === 't') { e.preventDefault(); startFreeTransform(); }
       else if (key === 'd') { e.preventDefault(); clearSelection(); }
-      else if (key === 'j') { e.preventDefault(); duplicateActiveLayer(); }
+      else if (key === 'c' && !e.altKey) { e.preventDefault(); copySelection(false); }
+      else if (key === 'x' && !e.altKey) { e.preventDefault(); cutSelection(); }
+      else if (key === 'j' && e.shiftKey) { e.preventDefault(); layerViaCutSelection(); }
+      else if (key === 'j') { e.preventDefault(); layerViaCopySelection(); }
       else if (key === 's') { e.preventDefault(); saveAsPng(); }
       else if (key === 'o') { e.preventDefault(); triggerOpen(); }
       return;
@@ -2067,6 +2107,614 @@
 
   const openBarcodeBtn = document.getElementById('openBarcodeBtn');
   if (openBarcodeBtn) openBarcodeBtn.addEventListener('click', openBarcodeModal);
+
+  // =========================================================================
+  // TOUCH / CLICK ALTERNATIVE OPTIONS FLYOUT FOR ALL LEFT-TOOLBAR TOOLS
+  // =========================================================================
+  const quickActionSubTools = {
+    free_transform_tool: () => startFreeTransform(),
+    duplicate_layer_tool: () => duplicateActiveLayer(),
+    auto_white_bg_tool: () => refineWhiteBg(),
+    content_aware_tool: () => contentAwareFill(),
+    swap_swatches_tool: () => swapColors(),
+    reset_swatches_tool: () => resetDefaultColors(),
+    clear_layer_tool: () => {
+      if (layers[selectedLayerIndex] && !layers[selectedLayerIndex].locked) {
+        layers[selectedLayerIndex].canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        renderComposite();
+        pushHistory('Clear Layer');
+      }
+    },
+    fill_fg_tool: () => {
+      if (layers[selectedLayerIndex]) {
+        const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
+        lctx.fillStyle = document.getElementById('fgColorPicker').value;
+        lctx.fillRect(0, 0, canvas.width, canvas.height);
+        renderComposite();
+        pushHistory('Fill Foreground');
+      }
+    },
+    barcode_tool: () => { if (typeof openBarcodeModal === 'function') openBarcodeModal(); },
+    rotate_90_tool: () => rotate90(),
+    fit_screen_tool: () => {
+      zoomLevel = 1;
+      const w = document.getElementById('canvasWrapper');
+      if (w) w.style.transform = 'scale(1)';
+      updateStatusBar();
+    }
+  };
+
+  function openFlyoutForSlot(slot) {
+    if (!slot) return;
+    const flyout = slot.querySelector('.subtool-flyout');
+    const wasOpen = flyout && flyout.classList.contains('open');
+    closeAllFlyouts();
+    if (flyout && !wasOpen) {
+      flyout.classList.add('open');
+    }
+  }
+
+  document.querySelectorAll('.tool-slot[data-group]').forEach(slot => {
+    const group = slot.dataset.group;
+
+    // Touch or click immediately selects the tool group AND shows its alternative options flyout
+    slot.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      const flyout = slot.querySelector('.subtool-flyout');
+      const activeRow = flyout ? flyout.querySelector('.subtool-row.active') : null;
+      const targetSub = activeRow ? activeRow.dataset.subtool : group;
+      if (subToolMeta[targetSub]) {
+        activeSubTool = targetSub;
+        polyPoints = [];
+        document.querySelectorAll('.tool-slot').forEach(s => s.classList.toggle('active', s.dataset.group === group));
+        if (targetSub === 'elliptical_marquee') marqueeBox.classList.add('elliptical');
+        else marqueeBox.classList.remove('elliptical');
+        updateCanvasCursor();
+        renderToolOptionsBar();
+        updateStatusBar();
+      }
+      openFlyoutForSlot(slot);
+    });
+
+    slot.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+  });
+
+  document.querySelectorAll('.subtool-row[data-subtool]').forEach(row => {
+    row.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      const subId = row.dataset.subtool;
+      if (quickActionSubTools[subId]) {
+        closeAllFlyouts();
+        quickActionSubTools[subId]();
+        return;
+      }
+      selectSubTool(subId, false);
+    });
+  });
+
+
+  // =========================================================================
+  // SELECTION COPY / CUT / PASTE / LAYER VIA COPY & RIGHT-CLICK CONTEXT MENU
+  // =========================================================================
+  let internalClipboardCanvas = null;
+  let internalClipboardOrigin = { x: 0, y: 0 };
+  let lastContextClickCoords = null;
+
+  function hasValidSelection() {
+    return !!(selectionRect && selectionRect.w >= 1 && selectionRect.h >= 1);
+  }
+
+  function extractSelectionCanvas(fromMerged = false) {
+    if (!hasValidSelection()) return null;
+    const { x, y, w, h } = selectionRect;
+    const sx = Math.max(0, Math.min(canvas.width - 1, Math.round(x)));
+    const sy = Math.max(0, Math.min(canvas.height - 1, Math.round(y)));
+    const sw = Math.max(1, Math.min(canvas.width - sx, Math.round(w)));
+    const sh = Math.max(1, Math.min(canvas.height - sy, Math.round(h)));
+
+    const clip = createLayerCanvas(sw, sh, null);
+    const cctx = clip.getContext('2d');
+
+    if (activeSubTool === 'elliptical_marquee') {
+      cctx.beginPath();
+      cctx.ellipse(sw / 2, sh / 2, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+      cctx.clip();
+    }
+
+    if (fromMerged) {
+      renderComposite();
+      cctx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    } else {
+      const targetLayer = layers[selectedLayerIndex];
+      cctx.drawImage(targetLayer.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    }
+    return { clip, sx, sy, sw, sh };
+  }
+
+  function copySelection(fromMerged = false) {
+    const extracted = extractSelectionCanvas(fromMerged);
+    if (!extracted) {
+      alert('Select an area first with the Rectangular Marquee (M) or Lasso (L) tool.');
+      return false;
+    }
+    internalClipboardCanvas = extracted.clip;
+    internalClipboardOrigin = { x: extracted.sx, y: extracted.sy };
+
+    // Also copy to system clipboard if permitted
+    if (navigator.clipboard && window.ClipboardItem) {
+      extracted.clip.toBlob((blob) => {
+        if (blob) {
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).catch(() => {});
+        }
+      }, 'image/png');
+    }
+    updateStatusBar();
+    document.getElementById('statusTool').textContent = `Copied ${extracted.sw}×${extracted.sh} px (Press Ctrl+V or Right-Click > Paste)`;
+    return true;
+  }
+
+  function clearSelectedPixelsOnActiveLayer() {
+    if (!hasValidSelection()) return;
+    const targetLayer = layers[selectedLayerIndex];
+    if (!targetLayer || targetLayer.locked) return;
+    const { x, y, w, h } = selectionRect;
+    const lctx = targetLayer.canvas.getContext('2d');
+    lctx.save();
+    if (activeSubTool === 'elliptical_marquee') {
+      lctx.beginPath();
+      lctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+      lctx.clip();
+    }
+    lctx.clearRect(x, y, w, h);
+    lctx.restore();
+  }
+
+  function cutSelection() {
+    const targetLayer = layers[selectedLayerIndex];
+    if (targetLayer && targetLayer.locked) {
+      alert('Cannot cut from a locked Background layer. Select an unlocked layer first.');
+      return;
+    }
+    if (!copySelection(false)) return;
+    clearSelectedPixelsOnActiveLayer();
+    clearSelection();
+    renderComposite();
+    pushHistory('Cut Selection (Ctrl+X)');
+  }
+
+  function pasteInternalClipboard(atCoords = null) {
+    if (!internalClipboardCanvas) {
+      alert('Nothing copied yet. Drag a selection box with Marquee (M) and click Copy (Ctrl+C).');
+      return;
+    }
+    const cw = internalClipboardCanvas.width;
+    const ch = internalClipboardCanvas.height;
+    let dx = internalClipboardOrigin.x;
+    let dy = internalClipboardOrigin.y;
+
+    if (atCoords) {
+      dx = Math.max(0, Math.min(canvas.width - cw, Math.round(atCoords.x - cw / 2)));
+      dy = Math.max(0, Math.min(canvas.height - ch, Math.round(atCoords.y - ch / 2)));
+    } else {
+      dx = Math.min(canvas.width - cw, dx + 16);
+      dy = Math.min(canvas.height - ch, dy + 16);
+    }
+
+    const newLayerCanvas = createLayerCanvas(canvas.width, canvas.height, null);
+    newLayerCanvas.getContext('2d').drawImage(internalClipboardCanvas, Math.max(0, dx), Math.max(0, dy));
+
+    layers.push({
+      name: `Pasted Layer (${cw}×${ch})`,
+      visible: true,
+      locked: false,
+      opacity: 100,
+      blendMode: 'source-over',
+      canvas: newLayerCanvas
+    });
+    selectedLayerIndex = layers.length - 1;
+    adjBaseSnapshot = null;
+    clearSelection();
+    renderLayersUI();
+    renderComposite();
+    pushHistory('Paste Selection (Ctrl+V)');
+    selectSubTool('move');
+  }
+
+  function layerViaCopySelection() {
+    if (!hasValidSelection()) {
+      duplicateActiveLayer();
+      return;
+    }
+    const extracted = extractSelectionCanvas(false);
+    if (!extracted) return;
+    const newLayerCanvas = createLayerCanvas(canvas.width, canvas.height, null);
+    newLayerCanvas.getContext('2d').drawImage(extracted.clip, extracted.sx, extracted.sy);
+
+    layers.push({
+      name: `Layer via Copy (${extracted.sw}×${extracted.sh})`,
+      visible: true,
+      locked: false,
+      opacity: 100,
+      blendMode: 'source-over',
+      canvas: newLayerCanvas
+    });
+    selectedLayerIndex = layers.length - 1;
+    adjBaseSnapshot = null;
+    clearSelection();
+    renderLayersUI();
+    renderComposite();
+    pushHistory('Layer via Copy (Ctrl+J)');
+  }
+
+  function layerViaCutSelection() {
+    if (!hasValidSelection()) return;
+    const targetLayer = layers[selectedLayerIndex];
+    if (targetLayer && targetLayer.locked) {
+      alert('Cannot cut from a locked layer.');
+      return;
+    }
+    const extracted = extractSelectionCanvas(false);
+    if (!extracted) return;
+    clearSelectedPixelsOnActiveLayer();
+
+    const newLayerCanvas = createLayerCanvas(canvas.width, canvas.height, null);
+    newLayerCanvas.getContext('2d').drawImage(extracted.clip, extracted.sx, extracted.sy);
+
+    layers.push({
+      name: `Layer via Cut (${extracted.sw}×${extracted.sh})`,
+      visible: true,
+      locked: false,
+      opacity: 100,
+      blendMode: 'source-over',
+      canvas: newLayerCanvas
+    });
+    selectedLayerIndex = layers.length - 1;
+    adjBaseSnapshot = null;
+    clearSelection();
+    renderLayersUI();
+    renderComposite();
+    pushHistory('Layer via Cut (Shift+Ctrl+J)');
+  }
+
+  // Right-Click Context Menu on Canvas & Workspace
+  const canvasCtxMenu = document.getElementById('canvasContextMenu');
+
+  function closeCanvasContextMenu() {
+    if (canvasCtxMenu) canvasCtxMenu.classList.remove('open');
+  }
+
+  function openCanvasContextMenu(clientX, clientY, canvasCoords = null) {
+    if (!canvasCtxMenu) return;
+    lastContextClickCoords = canvasCoords;
+    const hasSel = hasValidSelection();
+    const hasClip = !!internalClipboardCanvas;
+
+    document.getElementById('ctxCopy').classList.toggle('disabled', !hasSel);
+    document.getElementById('ctxCut').classList.toggle('disabled', !hasSel);
+    document.getElementById('ctxPaste').classList.toggle('disabled', !hasClip);
+    document.getElementById('ctxLayerViaCopy').classList.toggle('disabled', !hasSel);
+    document.getElementById('ctxLayerViaCut').classList.toggle('disabled', !hasSel);
+    document.getElementById('ctxContentAware').classList.toggle('disabled', !hasSel);
+    document.getElementById('ctxCrop').classList.toggle('disabled', !hasSel);
+    document.getElementById('ctxDeselect').classList.toggle('disabled', !hasSel);
+
+    canvasCtxMenu.classList.add('open');
+    const menuW = 225;
+    const menuH = 290;
+    const posX = Math.min(window.innerWidth - menuW - 8, Math.max(8, clientX));
+    const posY = Math.min(window.innerHeight - menuH - 8, Math.max(8, clientY));
+    canvasCtxMenu.style.left = posX + 'px';
+    canvasCtxMenu.style.top = posY + 'px';
+  }
+
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeAllFlyouts();
+    const coords = getCanvasCoords(e);
+    openCanvasContextMenu(e.clientX, e.clientY, coords);
+  });
+
+  docWorkspace.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    closeAllFlyouts();
+    openCanvasContextMenu(e.clientX, e.clientY, null);
+  });
+
+  document.addEventListener('click', closeCanvasContextMenu);
+
+  document.querySelectorAll('#canvasContextMenu .ctx-row').forEach(row => {
+    row.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const act = row.dataset.ctx;
+      closeCanvasContextMenu();
+      if (act === 'copy') copySelection(false);
+      else if (act === 'cut') cutSelection();
+      else if (act === 'paste') pasteInternalClipboard(lastContextClickCoords);
+      else if (act === 'layerViaCopy') layerViaCopySelection();
+      else if (act === 'layerViaCut') layerViaCutSelection();
+      else if (act === 'contentAware') contentAwareFill();
+      else if (act === 'fillWhite') {
+        const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
+        lctx.fillStyle = '#ffffff';
+        if (hasValidSelection()) lctx.fillRect(selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h);
+        else lctx.fillRect(0, 0, canvas.width, canvas.height);
+        renderComposite(); pushHistory('Fill White');
+      } else if (act === 'fillFg') {
+        const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
+        lctx.fillStyle = document.getElementById('fgColorPicker').value;
+        if (hasValidSelection()) lctx.fillRect(selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h);
+        else lctx.fillRect(0, 0, canvas.width, canvas.height);
+        renderComposite(); pushHistory('Fill Foreground');
+      } else if (act === 'crop') cropToSelection();
+      else if (act === 'deselect') clearSelection();
+    });
+  });
+
+
+  // =========================================================================
+  // MOVE TOOL (V) DIRECT CORNER & EDGE RESIZE (ENLARGE / DELARGE ON CANVAS)
+  // =========================================================================
+  const moveResizeBox = document.getElementById('moveResizeBox');
+  let activeResizeHandle = null;
+  let resizeStartCanvas = { x: 0, y: 0 };
+  let resizeLayerSnapshot = null;
+  let resizeBounds = { x: 0, y: 0, w: 0, h: 0 };
+  let keepResizeAspect = true;
+
+  function getLayerContentBounds(layerCanvas) {
+    const w = layerCanvas.width;
+    const h = layerCanvas.height;
+    const lctx = layerCanvas.getContext('2d');
+    const data = lctx.getImageData(0, 0, w, h).data;
+
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    // Scan with step=2 for speed on large A4 canvases, then pad slightly
+    const step = (w * h > 1500000) ? 2 : 1;
+    for (let y = 0; y < h; y += step) {
+      const rowOff = y * w * 4;
+      for (let x = 0; x < w; x += step) {
+        const idx = rowOff + x * 4;
+        const a = data[idx + 3];
+        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+        // Consider non-transparent or non-pure-white pixels part of the subject/card
+        const isContent = a > 12 && !(r > 250 && g > 250 && b > 250);
+        if (isContent) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (maxX <= minX || maxY <= minY) {
+      return { x: 0, y: 0, w: w, h: h };
+    }
+    minX = Math.max(0, minX - step);
+    minY = Math.max(0, minY - step);
+    maxX = Math.min(w, maxX + step);
+    maxY = Math.min(h, maxY + step);
+    return {
+      x: minX,
+      y: minY,
+      w: Math.max(24, maxX - minX),
+      h: Math.max(24, maxY - minY)
+    };
+  }
+
+  function updateMoveResizeOverlay() {
+    if (!moveResizeBox) return;
+    const target = layers[selectedLayerIndex];
+    const showBox = (activeSubTool === 'move' && target && !target.locked && !isFreeTransforming);
+    if (!showBox) {
+      moveResizeBox.classList.remove('active');
+      return;
+    }
+
+    const bounds = activeResizeHandle ? resizeBounds : getLayerContentBounds(target.canvas);
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const scaleX = rect.width / canvas.width;
+    const scaleY = rect.height / canvas.height;
+
+    moveResizeBox.classList.add('active');
+    moveResizeBox.style.left = (bounds.x * scaleX) + 'px';
+    moveResizeBox.style.top = (bounds.y * scaleY) + 'px';
+    moveResizeBox.style.width = Math.max(12, bounds.w * scaleX) + 'px';
+    moveResizeBox.style.height = Math.max(12, bounds.h * scaleY) + 'px';
+  }
+
+  function scaleLayerFromBounds(scaleFactorW, scaleFactorH) {
+    const target = layers[selectedLayerIndex];
+    if (!target || target.locked) return;
+    const snap = cloneCanvas(target.canvas);
+    const b = getLayerContentBounds(snap);
+    const cx = b.x + b.w / 2;
+    const cy = b.y + b.h / 2;
+    const nw = Math.max(16, b.w * scaleFactorW);
+    const nh = Math.max(16, b.h * scaleFactorH);
+    const nx = cx - nw / 2;
+    const ny = cy - nh / 2;
+
+    const lctx = target.canvas.getContext('2d');
+    lctx.clearRect(0, 0, canvas.width, canvas.height);
+    lctx.save();
+    lctx.imageSmoothingEnabled = true;
+    lctx.imageSmoothingQuality = 'high';
+    lctx.drawImage(snap, b.x, b.y, b.w, b.h, nx, ny, nw, nh);
+    lctx.restore();
+    adjBaseSnapshot = null;
+    renderComposite();
+    updateMoveResizeOverlay();
+    pushHistory(`Resize Layer (${Math.round(scaleFactorW * 100)}%)`);
+  }
+
+  document.querySelectorAll('#moveResizeBox .resize-handle').forEach(handle => {
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const target = layers[selectedLayerIndex];
+      if (!target || target.locked) return;
+
+      activeResizeHandle = handle.dataset.handle;
+      resizeStartCanvas = getCanvasCoords(e);
+      resizeLayerSnapshot = cloneCanvas(target.canvas);
+      resizeBounds = getLayerContentBounds(resizeLayerSnapshot);
+    });
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!activeResizeHandle || !resizeLayerSnapshot) return;
+    const cur = getCanvasCoords(e);
+    const dx = cur.x - resizeStartCanvas.x;
+    const dy = cur.y - resizeStartCanvas.y;
+
+    let { x, y, w, h } = resizeBounds;
+    const origW = Math.max(1, resizeBounds.w);
+    const origH = Math.max(1, resizeBounds.h);
+    const aspect = origW / origH;
+
+    if (activeResizeHandle.includes('e')) w = Math.max(16, origW + dx);
+    if (activeResizeHandle.includes('w')) {
+      const nextW = Math.max(16, origW - dx);
+      x = resizeBounds.x + (origW - nextW);
+      w = nextW;
+    }
+    if (activeResizeHandle.includes('s')) h = Math.max(16, origH + dy);
+    if (activeResizeHandle.includes('n')) {
+      const nextH = Math.max(16, origH - dy);
+      y = resizeBounds.y + (origH - nextH);
+      h = nextH;
+    }
+
+    if (keepResizeAspect && !e.altKey) {
+      if (activeResizeHandle === 'nw' || activeResizeHandle === 'ne' || activeResizeHandle === 'sw' || activeResizeHandle === 'se') {
+        const scaleByW = w / origW;
+        const scaleByH = h / origH;
+        const uniformScale = Math.max(0.1, Math.max(scaleByW, scaleByH));
+        const newW = Math.max(16, origW * uniformScale);
+        const newH = Math.max(16, origH * uniformScale);
+        if (activeResizeHandle.includes('w')) x = resizeBounds.x + (origW - newW);
+        if (activeResizeHandle.includes('n')) y = resizeBounds.y + (origH - newH);
+        w = newW;
+        h = newH;
+      } else if (activeResizeHandle === 'e' || activeResizeHandle === 'w') {
+        const prevH = h;
+        h = Math.max(16, w / aspect);
+        y = resizeBounds.y - (h - prevH) / 2;
+      } else if (activeResizeHandle === 'n' || activeResizeHandle === 's') {
+        const prevW = w;
+        w = Math.max(16, h * aspect);
+        x = resizeBounds.x - (w - prevW) / 2;
+      }
+    }
+
+    resizeBounds = { x, y, w, h };
+
+    const target = layers[selectedLayerIndex];
+    const lctx = target.canvas.getContext('2d');
+    lctx.clearRect(0, 0, canvas.width, canvas.height);
+    lctx.save();
+    lctx.imageSmoothingEnabled = true;
+    lctx.imageSmoothingQuality = 'high';
+    lctx.drawImage(
+      resizeLayerSnapshot,
+      resizeBounds.x - (activeResizeHandle.includes('w') ? (w - origW) : 0),
+      resizeBounds.y - (activeResizeHandle.includes('n') ? (h - origH) : 0)
+    );
+    // Draw scaled crop of the subject from the original layer snapshot
+    const srcB = getLayerContentBounds(resizeLayerSnapshot);
+    lctx.clearRect(0, 0, canvas.width, canvas.height);
+    lctx.drawImage(resizeLayerSnapshot, 0, 0);
+    lctx.clearRect(srcB.x, srcB.y, srcB.w, srcB.h);
+    lctx.drawImage(resizeLayerSnapshot, srcB.x, srcB.y, srcB.w, srcB.h, x, y, w, h);
+    lctx.restore();
+
+    renderComposite();
+    updateMoveResizeOverlay();
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (activeResizeHandle) {
+      activeResizeHandle = null;
+      resizeLayerSnapshot = null;
+      adjBaseSnapshot = null;
+      updateMoveResizeOverlay();
+      pushHistory('Move / Enlarge-Shrink Layer (V)');
+    }
+  });
+
+
+  // =========================================================================
+  // TOUCH + KEYBOARD DELETE / BACKSPACE HANDLER (SELECTION & ACTIVE LAYER)
+  // =========================================================================
+  function performDeleteAction() {
+    if (isFreeTransforming) {
+      cancelFreeTransform();
+      return;
+    }
+
+    // 1. If there is an active Marquee / Lasso selection, clear selected pixels
+    if (typeof hasValidSelection === 'function' && hasValidSelection()) {
+      const targetLayer = layers[selectedLayerIndex];
+      if (targetLayer && !targetLayer.locked) {
+        const { x, y, w, h } = selectionRect;
+        const lctx = targetLayer.canvas.getContext('2d');
+        lctx.save();
+        if (activeSubTool === 'elliptical_marquee') {
+          lctx.beginPath();
+          lctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+          lctx.clip();
+        }
+        lctx.clearRect(x, y, w, h);
+        lctx.restore();
+        clearSelection();
+        renderComposite();
+        pushHistory('Delete Selection');
+        return;
+      }
+    }
+
+    // 2. Otherwise delete the selected unlocked layer (or clear it if it's the only layer)
+    const activeLayer = layers[selectedLayerIndex];
+    if (!activeLayer) return;
+
+    if (!activeLayer.locked && layers.length > 1) {
+      deleteSelectedLayer();
+      return;
+    }
+
+    if (!activeLayer.locked) {
+      activeLayer.canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      renderComposite();
+      pushHistory('Clear Layer');
+    }
+  }
+
+  const optDeleteBtnEl = document.getElementById('optDeleteBtn');
+  if (optDeleteBtnEl) {
+    optDeleteBtnEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      performDeleteAction();
+    });
+    optDeleteBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+  }
+
+  const delLayerBtnEl = document.getElementById('delLayerBtn');
+  if (delLayerBtnEl) {
+    delLayerBtnEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      deleteSelectedLayer();
+    });
+  }
+
   resetDefaultColors();
   renderToolOptionsBar();
   initDefaultWorkspace('#ffffff', 'Background', true);

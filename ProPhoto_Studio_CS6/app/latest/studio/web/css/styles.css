@@ -949,3 +949,79 @@
       font-size: 9px;
       padding: 0 6px;
     }
+
+
+    /* CS6 Canvas Right-Click Context Menu */
+    .canvas-context-menu {
+      display: none;
+      position: fixed;
+      background-color: #2b2b2b;
+      color: var(--cs6-text);
+      border: 1px solid #141414;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.78);
+      min-width: 220px;
+      z-index: 600;
+      padding: 4px 0;
+      border-radius: 2px;
+    }
+    .canvas-context-menu.open {
+      display: block;
+    }
+    .ctx-row {
+      padding: 6px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      font-size: 11px;
+    }
+    .ctx-row:hover:not(.disabled) {
+      background-color: var(--cs6-accent);
+      color: #ffffff;
+    }
+    .ctx-row.disabled {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+    .ctx-sep {
+      height: 1px;
+      background-color: #3f3f3f;
+      margin: 3px 8px;
+    }
+
+
+    /* Interactive Move & Resize Bounding Box (Enlarge / Delarge directly on canvas) */
+    .move-resize-box {
+      display: none;
+      position: absolute;
+      border: 1.5px solid #36a9ff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      z-index: 24;
+    }
+    .move-resize-box.active {
+      display: block;
+    }
+    .resize-handle {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      background: #ffffff;
+      border: 1.5px solid #1b5ec4;
+      border-radius: 1px;
+      pointer-events: auto;
+      z-index: 26;
+      touch-action: none;
+    }
+    .resize-handle:hover {
+      background: #36a9ff;
+      transform: scale(1.2);
+    }
+    .rh-nw { top: -5px; left: -5px; cursor: nwse-resize; }
+    .rh-n  { top: -5px; left: 50%; margin-left: -4.5px; cursor: ns-resize; }
+    .rh-ne { top: -5px; right: -5px; cursor: nesw-resize; }
+    .rh-w  { top: 50%; left: -5px; margin-top: -4.5px; cursor: ew-resize; }
+    .rh-e  { top: 50%; right: -5px; margin-top: -4.5px; cursor: ew-resize; }
+    .rh-sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
+    .rh-s  { bottom: -5px; left: 50%; margin-left: -4.5px; cursor: ns-resize; }
+    .rh-se { bottom: -5px; right: -5px; cursor: nwse-resize; }
