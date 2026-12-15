@@ -1,12 +1,11 @@
-# ProPhoto Studio - Web Photo Editor & A4 Passport Sheet Generator
+# ProPhoto Studio - Photoshop CS4 Style Workspace
 
 ## How to Run
-1. Extract the contents of this ZIP archive.
-2. Double-click `index.html` to open it in any modern web browser (Chrome, Edge, Firefox, Safari).
+1. Extract `ProPhoto_CS4_Studio.zip`.
+2. Open `index.html` in any web browser.
 
-## Features
-- **Open Photo:** Load any local image file into the editor.
-- **Brush & White Eraser:** Retouch details or clean up image backgrounds to solid white.
-- **Adjustments:** Live brightness and contrast sliders.
-- **A4 Passport Print Sheet Generator:** Automatically tiles your edited photo onto a 300 DPI A4 canvas (2480 x 3508 px) with customizable columns, rows, top margin, and print cut marks.
-- **Export:** Download the final A4 sheet as a high-resolution PNG ready for printing.
+## Updated Interface & Features
+- **CS4 Top Menu Bar:** Interactive `File`, `Edit`, `Image` (including `Trim...`), `Layer`, `Select`, `Filter`, `View`, `Window`, and `Help` menus.
+- **CS4 Left Tool Palette:** Move, Marquee, Lasso, Magic Wand, Crop, Eyedropper, Spot Healing, Brush, Clone Stamp, History Brush, Eraser, Gradient, Blur, Dodge, Pen, Type, Path Selection, Rectangle, Hand, Zoom, plus Foreground/Background swatches.
+- **Right Docked Panels:** `CHARACTER` / `PARAGRAPH`, `COLOR` (with R/G/B sliders and color spectrum), `ADJUSTMENTS`, and highlighted `LAYERS` / `CHANNELS` / `PATHS` panel.
+- **A4 Passport Print Generator:** Top-bar controls for opening photos, setting columns and top margin, and generating an A4 passport sheet.
