@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProPhoto Studio CS6 - Professional Web Photo Editor</title>
+  <title>ProPhoto Studio CS6 - Drag & Drop + Full Adobe Shortcuts Edition</title>
   <style>
     :root {
-      /* Adobe Photoshop CS6 Signature Dark UI Theme */
       --cs6-bg-darkest: #1e1e1e;
       --cs6-bg-main: #282828;
       --cs6-panel-bg: #323232;
@@ -38,6 +37,45 @@
       flex-direction: column;
       height: 100vh;
       overflow: hidden;
+    }
+
+    /* Drag & Drop Full-Window Overlay */
+    .drop-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 25, 40, 0.85);
+      border: 3px dashed #36a9ff;
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .drop-overlay.active {
+      display: flex;
+    }
+
+    .drop-overlay-card {
+      background: #232830;
+      border: 1px solid #36a9ff;
+      padding: 24px 36px;
+      border-radius: 6px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+
+    .drop-overlay-card h2 {
+      font-size: 16px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .drop-overlay-card p {
+      font-size: 12px;
+      color: #9ecbff;
     }
 
     /* Top Application & Menu Bar */
@@ -93,7 +131,7 @@
       color: var(--cs6-text);
       border: 1px solid #141414;
       box-shadow: 0 6px 16px rgba(0,0,0,0.65);
-      min-width: 240px;
+      min-width: 260px;
       z-index: 300;
       padding: 3px 0;
     }
@@ -115,6 +153,11 @@
       color: var(--cs6-text-bright);
     }
 
+    .dropdown-row.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
     .shortcut {
       color: var(--cs6-text-muted);
       font-size: 10px;
@@ -134,7 +177,7 @@
     .right-workspace-bar {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .theme-toggle-btn, .workspace-select {
@@ -147,12 +190,17 @@
       cursor: pointer;
     }
 
-    .theme-toggle-btn:hover, .workspace-select:hover {
+    .theme-toggle-btn:hover:not(:disabled), .workspace-select:hover {
       background: #404040;
       color: #fff;
     }
 
-    /* Contextual Options Bar */
+    .theme-toggle-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Contextual Tool Options Bar */
     .options-bar {
       background-color: var(--cs6-panel-bg);
       border-bottom: 1px solid var(--cs6-border);
@@ -160,7 +208,7 @@
       display: flex;
       align-items: center;
       padding: 0 10px;
-      gap: 12px;
+      gap: 10px;
       z-index: 50;
       overflow-x: auto;
       white-space: nowrap;
@@ -205,9 +253,14 @@
       transition: background 0.12s;
     }
 
-    .cs6-btn:hover {
+    .cs6-btn:hover:not(:disabled) {
       background: #4b4b4b;
       color: #fff;
+    }
+
+    .cs6-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
 
     .cs6-btn.primary {
@@ -249,7 +302,7 @@
 
     .tool-slot {
       width: 30px;
-      height: 25px;
+      height: 24px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -295,7 +348,7 @@
 
     .color-swatches-box {
       width: 30px;
-      height: 32px;
+      height: 36px;
       position: relative;
       margin: 4px 0;
     }
@@ -303,8 +356,8 @@
     .fg-swatch {
       width: 17px;
       height: 17px;
-      background: #36a9ff;
-      border: 1px solid #111;
+      background: #000000;
+      border: 1px solid #888;
       position: absolute;
       top: 2px;
       left: 2px;
@@ -316,12 +369,30 @@
       width: 17px;
       height: 17px;
       background: #ffffff;
-      border: 1px solid #111;
+      border: 1px solid #888;
       position: absolute;
-      bottom: 2px;
+      bottom: 5px;
       right: 2px;
       z-index: 1;
       cursor: pointer;
+    }
+
+    .swatch-mini-controls {
+      display: flex;
+      justify-content: space-between;
+      width: 28px;
+      font-size: 9px;
+      color: #bbb;
+      margin-bottom: 4px;
+    }
+
+    .swatch-mini-controls span {
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .swatch-mini-controls span:hover {
+      color: #fff;
     }
 
     /* Document Tab Bar + Canvas Area */
@@ -374,6 +445,7 @@
       display: inline-flex;
       box-shadow: 0 8px 28px rgba(0,0,0,0.75);
       border: 1px solid #0f0f0f;
+      transform-origin: center center;
     }
 
     canvas#cs6Canvas {
@@ -387,7 +459,23 @@
       display: block;
     }
 
-    /* Selection Marquee Overlay */
+    /* Subtle Drop Hint Badge on Blank Canvas */
+    .canvas-drop-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(24, 24, 24, 0.78);
+      color: #cccccc;
+      border: 1px solid #444;
+      padding: 4px 12px;
+      border-radius: 3px;
+      font-size: 10px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* Selection Marquee & Lasso Overlay */
     .marquee-box {
       display: none;
       position: absolute;
@@ -397,7 +485,33 @@
       z-index: 20;
     }
 
-    /* Status Bar at Bottom (CS6 Feature) */
+    .marquee-box.elliptical {
+      border-radius: 50%;
+    }
+
+    /* Free Transform Bounding Box Overlay (Ctrl+T) */
+    .transform-box {
+      display: none;
+      position: absolute;
+      border: 1.5px solid #36a9ff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.6);
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .transform-handle {
+      width: 7px;
+      height: 7px;
+      background: #ffffff;
+      border: 1px solid #0055aa;
+      position: absolute;
+    }
+    .th-tl { top: -4px; left: -4px; }
+    .th-tr { top: -4px; right: -4px; }
+    .th-bl { bottom: -4px; left: -4px; }
+    .th-br { bottom: -4px; right: -4px; }
+
+    /* Status Bar at Bottom */
     .status-bar {
       height: 20px;
       background-color: var(--cs6-bg-darkest);
@@ -436,11 +550,16 @@
       border-bottom: 1px solid var(--cs6-border);
       display: flex;
       align-items: center;
+      justify-content: space-between;
       padding: 3px 6px 0 6px;
-      gap: 3px;
       font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.3px;
+    }
+
+    .panel-tab-group {
+      display: flex;
+      gap: 3px;
     }
 
     .panel-tab {
@@ -508,7 +627,6 @@
       cursor: pointer;
     }
 
-    /* CS6 Non-Destructive Adjustment Sliders */
     .adj-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -537,8 +655,8 @@
     }
 
     .layers-list {
-      min-height: 105px;
-      max-height: 145px;
+      min-height: 95px;
+      max-height: 135px;
       overflow-y: auto;
       background: #252525;
     }
@@ -584,9 +702,9 @@
       color: #fff;
     }
 
-    /* History Panel (CS6 Feature) */
+    /* History Panel */
     .history-list {
-      max-height: 72px;
+      max-height: 90px;
       overflow-y: auto;
       background: #252525;
       font-size: 10px;
@@ -597,11 +715,45 @@
       border-bottom: 1px solid #1e1e1e;
       cursor: pointer;
       color: var(--cs6-text-muted);
+      display: flex;
+      justify-content: space-between;
     }
 
     .history-item.active {
       background: #3a3a3a;
       color: #ffffff;
+      font-weight: 600;
+    }
+
+    .history-item.future {
+      opacity: 0.45;
+      font-style: italic;
+    }
+
+    .history-mini-actions {
+      display: flex;
+      gap: 4px;
+      padding-bottom: 2px;
+    }
+
+    .history-mini-btn {
+      background: #2c2c2c;
+      color: #ddd;
+      border: 1px solid #484848;
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .history-mini-btn:hover:not(:disabled) {
+      background: #444;
+      color: #fff;
+    }
+
+    .history-mini-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
     }
 
     /* Modals */
@@ -624,7 +776,7 @@
       color: var(--cs6-text);
       border: 1px solid #121212;
       box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-      width: 340px;
+      width: 360px;
       padding: 12px;
       border-radius: 3px;
     }
@@ -660,9 +812,33 @@
       gap: 8px;
       margin-top: 12px;
     }
+
+    .shortcut-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+      margin-bottom: 8px;
+    }
+    .shortcut-table td {
+      padding: 3px 4px;
+      border-bottom: 1px solid #3c3c3c;
+    }
+    .shortcut-table td:last-child {
+      text-align: right;
+      color: #4da3ff;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
+
+  <!-- Drag & Drop Overlay -->
+  <div class="drop-overlay" id="dropOverlay">
+    <div class="drop-overlay-card">
+      <h2>Drop Image File to Open</h2>
+      <p>Supports JPG, PNG, WebP, BMP, and GIF files (or paste with Ctrl+V)</p>
+    </div>
+  </div>
 
   <!-- Top Application Menu Bar -->
   <div class="top-bar">
@@ -673,8 +849,8 @@
         File
         <div class="dropdown-menu" id="fileMenu">
           <div class="dropdown-row" data-action="openNewModal"><span>New...</span><span class="shortcut">Ctrl+N</span></div>
-          <div class="dropdown-row" data-action="triggerOpen"><span>Open...</span><span class="shortcut">Ctrl+O</span></div>
-          <div class="dropdown-row" data-action="triggerOpen"><span>Open As Smart Object...</span><span class="shortcut"></span></div>
+          <div class="dropdown-row" data-action="triggerOpen"><span>Open / Drop File...</span><span class="shortcut">Ctrl+O</span></div>
+          <div class="dropdown-row" data-action="triggerPlaceLayer"><span>Place Image as New Layer...</span><span class="shortcut"></span></div>
           <div class="menu-sep"></div>
           <div class="dropdown-row" data-action="clearDocument"><span>Close</span><span class="shortcut">Ctrl+W</span></div>
           <div class="dropdown-row" data-action="saveAsPng"><span>Save</span><span class="shortcut">Ctrl+S</span></div>
@@ -689,8 +865,10 @@
       <div class="menu-item" data-menu="editMenu">
         Edit
         <div class="dropdown-menu" id="editMenu">
-          <div class="dropdown-row" data-action="undoStep"><span>Step Backward (Undo)</span><span class="shortcut">Alt+Ctrl+Z</span></div>
+          <div class="dropdown-row" id="menuUndoRow" data-action="undoStep"><span>Undo (Step Backward)</span><span class="shortcut">Ctrl+Z</span></div>
+          <div class="dropdown-row" id="menuRedoRow" data-action="redoStep"><span>Redo (Step Forward)</span><span class="shortcut">Ctrl+Shift+Z</span></div>
           <div class="menu-sep"></div>
+          <div class="dropdown-row" data-action="toggleFreeTransform"><span>Free Transform</span><span class="shortcut">Ctrl+T</span></div>
           <div class="dropdown-row" data-action="contentAwareFill"><span>Content-Aware Fill (Selection)...</span><span class="shortcut">Shift+F5</span></div>
           <div class="dropdown-row" data-action="fillActiveLayerWithFg"><span>Fill with Foreground Color</span><span class="shortcut">Alt+Backspace</span></div>
           <div class="dropdown-row" data-action="fillActiveLayerWhite"><span>Fill with White</span><span class="shortcut"></span></div>
@@ -717,7 +895,8 @@
       <div class="menu-item" data-menu="layerMenu">
         Layer
         <div class="dropdown-menu" id="layerMenu">
-          <div class="dropdown-row" data-action="addLayer"><span>New Layer...</span><span class="shortcut">Shift+Ctrl+N</span></div>
+          <div class="dropdown-row" data-action="addLayer"><span>New Layer...</span><span class="shortcut">Ctrl+Shift+N</span></div>
+          <div class="dropdown-row" data-action="triggerPlaceLayer"><span>Place Image onto Layer...</span><span class="shortcut"></span></div>
           <div class="dropdown-row" data-action="duplicateActiveLayer"><span>Duplicate Layer</span><span class="shortcut">Ctrl+J</span></div>
           <div class="dropdown-row" data-action="flattenLayers"><span>Flatten Image</span><span class="shortcut"></span></div>
         </div>
@@ -727,8 +906,9 @@
         Select
         <div class="dropdown-menu" id="selectMenu">
           <div class="dropdown-row" data-action="clearSelection"><span>Deselect</span><span class="shortcut">Ctrl+D</span></div>
+          <div class="dropdown-row" data-action="cycleMarquee"><span>Cycle Marquee (Rect / Elliptical)</span><span class="shortcut">Shift+M</span></div>
           <div class="dropdown-row" data-action="selectMagicWand"><span>Magic Wand Tool</span><span class="shortcut">W</span></div>
-          <div class="dropdown-row" data-action="selectMarquee"><span>Rectangular Marquee</span><span class="shortcut">M</span></div>
+          <div class="dropdown-row" data-action="selectLasso"><span>Lasso Tool</span><span class="shortcut">L</span></div>
         </div>
       </div>
 
@@ -763,13 +943,16 @@
       <div class="menu-item" data-menu="helpMenu">
         Help
         <div class="dropdown-menu" id="helpMenu">
+          <div class="dropdown-row" data-action="openShortcutsModal"><span>Keyboard Shortcuts Reference...</span><span class="shortcut">Alt+Shift+Ctrl+K</span></div>
           <div class="dropdown-row" data-action="aboutApp"><span>About ProPhoto Studio CS6...</span><span class="shortcut"></span></div>
         </div>
       </div>
     </div>
 
     <div class="right-workspace-bar">
-      <button type="button" class="theme-toggle-btn" id="undoBtn" title="Step Backward (Ctrl+Z)">&#8630; Undo</button>
+      <button type="button" class="theme-toggle-btn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
+      <button type="button" class="theme-toggle-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
+      <button type="button" class="theme-toggle-btn" id="shortcutsHelpBtn" title="View All Keyboard Shortcuts">Shortcuts (?)</button>
       <span class="workspace-select" id="essentialsResetBtn">ESSENTIALS &#9662;</span>
     </div>
   </div>
@@ -777,19 +960,39 @@
   <!-- Contextual Tool Options Bar -->
   <div class="options-bar">
     <div class="opt-group">
-      <span id="activeToolLabel" style="font-weight:600; color:#fff;">Magic Wand Tool</span>
+      <button type="button" class="cs6-btn" id="optUndoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
+      <button type="button" class="cs6-btn" id="optRedoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
+    </div>
+
+    <div class="opt-group" id="defaultToolOptions">
+      <span id="activeToolLabel" style="font-weight:600; color:#fff;">Magic Wand Tool (W)</span>
       <span class="opt-label">Size:</span>
       <input type="number" class="opt-input" id="brushSizeInput" value="25" min="1" max="150">
       <span class="opt-label">Tolerance:</span>
       <input type="number" class="opt-input" id="wandToleranceInput" value="42" min="1" max="150">
       <button type="button" class="cs6-btn" id="refineWhiteBgBtn">Auto White BG</button>
-      <button type="button" class="cs6-btn" id="contentAwareBtn" title="Select area with Marquee first">Content-Aware Fill</button>
+      <button type="button" class="cs6-btn" id="contentAwareBtn" title="Select area with Marquee (M) first">Content-Aware Fill</button>
       <button type="button" class="cs6-btn" id="cropSelBtn" title="Drag Marquee then click Crop">Crop Selection</button>
+      <button type="button" class="cs6-btn" id="freeTransformBtn" title="Free Transform Layer (Ctrl+T)">Free Transform (Ctrl+T)</button>
+    </div>
+
+    <!-- Free Transform Contextual Bar -->
+    <div class="opt-group" id="transformOptionsBar" style="display:none; background:#1e3554; padding:2px 8px; border-radius:2px;">
+      <span style="font-weight:600; color:#66b8ff;">Free Transform (Ctrl+T):</span>
+      <span class="opt-label">W%:</span>
+      <input type="number" class="opt-input" id="tfScaleW" value="100" min="10" max="400">
+      <span class="opt-label">H%:</span>
+      <input type="number" class="opt-input" id="tfScaleH" value="100" min="10" max="400">
+      <span class="opt-label">Angle:</span>
+      <input type="number" class="opt-input" id="tfAngle" value="0" min="-180" max="180">
+      <button type="button" class="cs6-btn primary" id="tfCommitBtn" title="Commit Transform (Enter)">&#10003; Apply</button>
+      <button type="button" class="cs6-btn" id="tfCancelBtn" title="Cancel Transform (Esc)">&#10005; Cancel</button>
     </div>
 
     <div class="opt-group">
       <input type="file" id="photoFileInput" accept="image/*" />
-      <button type="button" class="cs6-btn" id="openPhotoBtn">Open Photo</button>
+      <input type="file" id="placeLayerFileInput" accept="image/*" />
+      <button type="button" class="cs6-btn" id="openPhotoBtn" title="Open or Drag & Drop an image anywhere">Open Photo</button>
       <span class="opt-label">Cols:</span>
       <input type="number" class="opt-input" id="passportCols" value="6" min="1" max="8">
       <span class="opt-label">Rows:</span>
@@ -806,28 +1009,32 @@
     <!-- CS6 Left Vertical Tool Dock -->
     <div class="tools-panel" id="toolsPanel">
       <div class="tool-slot" data-tool="move" title="Move Tool (V)">&#10021;</div>
-      <div class="tool-slot" data-tool="marquee" title="Rectangular Marquee Tool (M) - Drag to select area for Crop or Content-Aware Fill">&#11034;</div>
-      <div class="tool-slot active" data-tool="magicwand" title="Magic Wand Tool (W) - Click background to make pure white">&#129668;</div>
-      <div class="tool-slot" data-tool="crop" title="Crop Tool (C) - Drag to crop canvas">&#9986;</div>
+      <div class="tool-slot" data-tool="marquee" id="marqueeToolSlot" title="Rectangular / Elliptical Marquee Tool (M, Shift+M to cycle)">&#11034;</div>
+      <div class="tool-slot" data-tool="lasso" title="Lasso Tool (L)">&#10175;</div>
+      <div class="tool-slot active" data-tool="magicwand" title="Quick Selection / Magic Wand Tool (W)">&#129668;</div>
+      <div class="tool-slot" data-tool="crop" title="Crop Tool (C)">&#9986;</div>
       <div class="tool-slot" data-tool="eyedropper" title="Eyedropper Tool (I)">&#128167;</div>
-      <div class="tool-slot" data-tool="spotheal" title="Content-Aware Spot Healing Brush (J)">&#129657;</div>
+      <div class="tool-slot" data-tool="spotheal" title="Healing Brush / Spot Healing (J)">&#129657;</div>
       <div class="tool-slot" data-tool="brush" title="Brush Tool (B)">&#128396;</div>
-      <div class="tool-slot" data-tool="clone" title="Clone Stamp Tool (S)">S</div>
+      <div class="tool-slot" data-tool="clone" title="Clone Stamp Tool (S) - Alt+Click to sample source">S</div>
       <div class="tool-slot" data-tool="eraser" title="Eraser Tool (E)">&#9647;</div>
       <div class="tool-slot" data-tool="gradient" title="Gradient Tool (G)">&#9635;</div>
-      <div class="tool-slot" data-tool="blur" title="Blur / Iris Smooth Tool">&#128167;</div>
-      <div class="tool-slot" data-tool="dodge" title="Dodge / Brighten Tool (O)">&#9728;</div>
       <div class="tool-slot" data-tool="type" title="Horizontal Type Tool (T)">T</div>
-      <div class="tool-slot" data-tool="rect" title="Rectangle Shape Tool (U)">&#9645;</div>
+      <div class="tool-slot" data-tool="hand" title="Hand / Pan Tool (H or hold Spacebar)">&#9995;</div>
       <div class="tool-slot" data-tool="zoom" title="Zoom Tool (Z)">&#128269;</div>
 
       <div class="tool-divider"></div>
 
-      <div class="color-swatches-box" title="Foreground / Background Colors">
+      <!-- Foreground / Background Swatches -->
+      <div class="color-swatches-box" title="Foreground / Background Colors (X: Swap, D: Default Black/White)">
         <div class="fg-swatch" id="fgSwatch"></div>
         <div class="bg-swatch" id="bgSwatch"></div>
       </div>
-      <input type="color" id="fgColorPicker" value="#36a9ff">
+      <div class="swatch-mini-controls">
+        <span id="resetColorsBtn" title="Reset Colors to Black/White (D)">D</span>
+        <span id="swapColorsBtn" title="Swap Foreground/Background Colors (X)">&#8646;</span>
+      </div>
+      <input type="color" id="fgColorPicker" value="#000000">
       <input type="color" id="bgColorPicker" value="#ffffff">
 
       <div class="tool-slot" id="fullScreenBtn" title="Toggle Fullscreen Mode">&#9974;</div>
@@ -844,51 +1051,62 @@
       <div class="doc-workspace" id="docWorkspace">
         <div class="canvas-wrapper" id="canvasWrapper">
           <canvas id="cs6Canvas" width="840" height="600"></canvas>
+          <div class="canvas-drop-hint" id="canvasDropHint">Drag &amp; Drop an image file here, paste (Ctrl+V), or click Open Photo</div>
           <div class="marquee-box" id="marqueeBox"></div>
+          <div class="transform-box" id="transformBox">
+            <div class="transform-handle th-tl"></div>
+            <div class="transform-handle th-tr"></div>
+            <div class="transform-handle th-bl"></div>
+            <div class="transform-handle th-br"></div>
+          </div>
         </div>
       </div>
 
       <div class="status-bar">
         <span id="statusZoom">100%</span>
-        <span id="statusDims">Doc: 840 px &times; 600 px (72 ppi)</span>
-        <span id="statusTool">Tool: Magic Wand</span>
+        <span id="statusDims">Doc: 840 px &times; 600 px (300 ppi)</span>
+        <span id="statusTool">Tool: Quick Selection / Magic Wand (W)</span>
       </div>
     </div>
 
-    <!-- Right Docked Panels -->
+    <!-- Right Docked Studio Panels -->
     <div class="right-dock">
 
       <!-- COLOR / SWATCHES Panel -->
       <div class="panel-box" id="colorPanelBox">
         <div class="panel-tabs">
-          <div class="panel-tab active">COLOR</div>
-          <div class="panel-tab">SWATCHES</div>
+          <div class="panel-tab-group">
+            <div class="panel-tab active">COLOR</div>
+            <div class="panel-tab">SWATCHES</div>
+          </div>
         </div>
         <div class="panel-body">
           <div class="slider-row">
             <strong>R</strong>
-            <input type="range" id="rSlider" min="0" max="255" value="54">
-            <span class="val" id="rVal">54</span>
+            <input type="range" id="rSlider" min="0" max="255" value="0">
+            <span class="val" id="rVal">0</span>
           </div>
           <div class="slider-row">
             <strong>G</strong>
-            <input type="range" id="gSlider" min="0" max="255" value="169">
-            <span class="val" id="gVal">169</span>
+            <input type="range" id="gSlider" min="0" max="255" value="0">
+            <span class="val" id="gVal">0</span>
           </div>
           <div class="slider-row">
             <strong>B</strong>
-            <input type="range" id="bSlider" min="0" max="255" value="255">
-            <span class="val" id="bVal">255</span>
+            <input type="range" id="bSlider" min="0" max="255" value="0">
+            <span class="val" id="bVal">0</span>
           </div>
           <div class="spectrum-bar" id="spectrumBar" title="Click spectrum to pick color"></div>
         </div>
       </div>
 
-      <!-- CS6 ADJUSTMENTS Panel (Live Sliders) -->
+      <!-- CS6 ADJUSTMENTS Panel -->
       <div class="panel-box" id="adjPanelBox">
         <div class="panel-tabs">
-          <div class="panel-tab active">ADJUSTMENTS</div>
-          <div class="panel-tab">PROPERTIES</div>
+          <div class="panel-tab-group">
+            <div class="panel-tab active">ADJUSTMENTS</div>
+            <div class="panel-tab">PROPERTIES</div>
+          </div>
         </div>
         <div class="panel-body">
           <div class="slider-row">
@@ -917,8 +1135,10 @@
       <!-- CHARACTER Panel -->
       <div class="panel-box" id="charPanelBox">
         <div class="panel-tabs">
-          <div class="panel-tab active">CHARACTER</div>
-          <div class="panel-tab">PARAGRAPH</div>
+          <div class="panel-tab-group">
+            <div class="panel-tab active">CHARACTER</div>
+            <div class="panel-tab">PARAGRAPH</div>
+          </div>
         </div>
         <div class="panel-body">
           <div class="control-row">
@@ -946,17 +1166,25 @@
       <!-- CS6 HISTORY Panel -->
       <div class="panel-box" id="historyPanelBox">
         <div class="panel-tabs">
-          <div class="panel-tab active">HISTORY</div>
+          <div class="panel-tab-group">
+            <div class="panel-tab active">HISTORY</div>
+          </div>
+          <div class="history-mini-actions">
+            <button type="button" class="history-mini-btn" id="panelUndoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
+            <button type="button" class="history-mini-btn" id="panelRedoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
+          </div>
         </div>
         <div class="history-list" id="historyList"></div>
       </div>
 
-      <!-- CS6 LAYERS Panel (Blend Modes + Opacity + Search/Filter) -->
+      <!-- CS6 LAYERS Panel -->
       <div class="panel-box" id="layersPanelBox">
         <div class="panel-tabs">
-          <div class="panel-tab active">LAYERS</div>
-          <div class="panel-tab">CHANNELS</div>
-          <div class="panel-tab">PATHS</div>
+          <div class="panel-tab-group">
+            <div class="panel-tab active">LAYERS</div>
+            <div class="panel-tab">CHANNELS</div>
+            <div class="panel-tab">PATHS</div>
+          </div>
         </div>
         <div class="layers-controls">
           <select id="blendModeSelect" title="Layer Blend Mode">
@@ -977,7 +1205,7 @@
           <span id="dupLayerBtn" title="Duplicate Layer (Ctrl+J)">&#10697;</span>
           <span id="fxLayerBtn" title="Sharpen Layer">fx</span>
           <span id="maskLayerBtn" title="Clean White Background">&#9680;</span>
-          <span id="newLayerBtn" title="Create New Layer">&#10133;</span>
+          <span id="newLayerBtn" title="New Layer (Ctrl+Shift+N)">&#10133;</span>
           <span id="delLayerBtn" title="Delete Layer">&#128465;</span>
         </div>
       </div>
@@ -1029,26 +1257,74 @@
     </div>
   </div>
 
+  <!-- Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop" id="shortcutsModal">
+    <div class="modal-box" style="width:410px;">
+      <div class="modal-title">Adobe Photoshop Keyboard Shortcuts</div>
+      <table class="shortcut-table">
+        <tr><td>Open / Drag &amp; Drop Image / Paste</td><td>Ctrl+O / Drop / Ctrl+V</td></tr>
+        <tr><td>Move Tool</td><td>V</td></tr>
+        <tr><td>Marquee Selection (Cycle Rect / Elliptical)</td><td>M / Shift + M</td></tr>
+        <tr><td>Lasso Tool</td><td>L</td></tr>
+        <tr><td>Quick Selection / Magic Wand</td><td>W</td></tr>
+        <tr><td>Crop Tool</td><td>C</td></tr>
+        <tr><td>Eyedropper Tool</td><td>I</td></tr>
+        <tr><td>Healing Brush / Spot Healing</td><td>J</td></tr>
+        <tr><td>Brush / Clone Stamp / Eraser / Gradient</td><td>B / S / E / G</td></tr>
+        <tr><td>Type (Text) Tool</td><td>T</td></tr>
+        <tr><td>Hand (Pan) / Zoom</td><td>H (or Spacebar) / Z</td></tr>
+        <tr><td>Undo / Redo</td><td>Ctrl+Z / Ctrl+Shift+Z</td></tr>
+        <tr><td>Free Transform</td><td>Ctrl+T (Enter to Apply, Esc to Cancel)</td></tr>
+        <tr><td>Deselect</td><td>Ctrl+D</td></tr>
+        <tr><td>Duplicate Layer / New Layer</td><td>Ctrl+J / Ctrl+Shift+N</td></tr>
+        <tr><td>Swap / Reset Colors (Black &amp; White)</td><td>X / D</td></tr>
+      </table>
+      <div class="modal-actions">
+        <button type="button" class="cs6-btn primary" id="closeShortcutsBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const canvas = document.getElementById('cs6Canvas');
       const ctx = canvas.getContext('2d');
       const marqueeBox = document.getElementById('marqueeBox');
+      const transformBox = document.getElementById('transformBox');
+      const docWorkspace = document.getElementById('docWorkspace');
+      const dropOverlay = document.getElementById('dropOverlay');
+      const canvasDropHint = document.getElementById('canvasDropHint');
 
       let currentTool = 'magicwand';
+      let previousToolBeforeSpace = null;
+      let marqueeShape = 'rect';
+
       let isDrawing = false;
       let isSelecting = false;
+      let isPanning = false;
+      let isMovingLayer = false;
+
+      let panStart = { x: 0, y: 0, scrollLeft: 0, scrollTop: 0 };
+      let moveStart = { x: 0, y: 0 };
+      let moveLayerSnapshot = null;
+
       let selStart = { x: 0, y: 0 };
-      let selectionRect = null; // { x, y, w, h } in canvas pixel coordinates
+      let selectionRect = null;
+      let lassoPoints = [];
+
+      let cloneSource = null;
+      let isFreeTransforming = false;
+      let transformBaseSnapshot = null;
 
       let sourcePhoto = null;
       let layers = [];
       let selectedLayerIndex = 0;
+
       let historyStack = [];
+      let historyIndex = -1;
+
       let zoomLevel = 1;
       let docName = 'Untitled-1';
-
-      // Preview snapshot for live adjustment sliders
       let adjBaseSnapshot = null;
 
       function createLayerCanvas(w, h, fillColor = null) {
@@ -1077,7 +1353,31 @@
         document.getElementById('statusTool').textContent = `Tool: ${toolNames[currentTool] || currentTool}`;
       }
 
+      function updateUndoRedoButtons() {
+        const canUndo = historyIndex > 0;
+        const canRedo = historyIndex < historyStack.length - 1;
+
+        document.getElementById('undoBtn').disabled = !canUndo;
+        document.getElementById('redoBtn').disabled = !canRedo;
+        document.getElementById('optUndoBtn').disabled = !canUndo;
+        document.getElementById('optRedoBtn').disabled = !canRedo;
+        document.getElementById('panelUndoBtn').disabled = !canUndo;
+        document.getElementById('panelRedoBtn').disabled = !canRedo;
+
+        const menuUndo = document.getElementById('menuUndoRow');
+        const menuRedo = document.getElementById('menuRedoRow');
+        if (canUndo) menuUndo.classList.remove('disabled');
+        else menuUndo.classList.add('disabled');
+
+        if (canRedo) menuRedo.classList.remove('disabled');
+        else menuRedo.classList.add('disabled');
+      }
+
       function pushHistory(label) {
+        if (historyIndex < historyStack.length - 1) {
+          historyStack = historyStack.slice(0, historyIndex + 1);
+        }
+
         const snapshot = {
           label,
           width: canvas.width,
@@ -1092,14 +1392,21 @@
             canvas: cloneCanvas(l.canvas)
           }))
         };
+
         historyStack.push(snapshot);
-        if (historyStack.length > 20) historyStack.shift();
+        if (historyStack.length > 25) {
+          historyStack.shift();
+        }
+        historyIndex = historyStack.length - 1;
+
         renderHistoryUI();
+        updateUndoRedoButtons();
       }
 
-      function restoreHistory(idx) {
+      function applyHistoryState(idx) {
         const snap = historyStack[idx];
         if (!snap) return;
+        historyIndex = idx;
         canvas.width = snap.width;
         canvas.height = snap.height;
         selectedLayerIndex = snap.selectedLayerIndex;
@@ -1111,15 +1418,25 @@
           blendMode: l.blendMode,
           canvas: cloneCanvas(l.canvas)
         }));
-        historyStack = historyStack.slice(0, idx + 1);
+        adjBaseSnapshot = null;
+        clearSelection();
         renderHistoryUI();
         renderLayersUI();
         renderComposite();
+        updateUndoRedoButtons();
       }
 
       function undoStep() {
-        if (historyStack.length > 1) {
-          restoreHistory(historyStack.length - 2);
+        if (isFreeTransforming) cancelFreeTransform();
+        if (historyIndex > 0) {
+          applyHistoryState(historyIndex - 1);
+        }
+      }
+
+      function redoStep() {
+        if (isFreeTransforming) cancelFreeTransform();
+        if (historyIndex < historyStack.length - 1) {
+          applyHistoryState(historyIndex + 1);
         }
       }
 
@@ -1128,9 +1445,21 @@
         list.innerHTML = '';
         historyStack.forEach((item, idx) => {
           const div = document.createElement('div');
-          div.className = 'history-item' + (idx === historyStack.length - 1 ? ' active' : '');
-          div.textContent = item.label;
-          div.addEventListener('click', () => restoreHistory(idx));
+          let cls = 'history-item';
+          if (idx === historyIndex) cls += ' active';
+          else if (idx > historyIndex) cls += ' future';
+          div.className = cls;
+
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = item.label;
+
+          const tagSpan = document.createElement('span');
+          tagSpan.textContent = idx === historyIndex ? '●' : (idx > historyIndex ? 'redo' : '');
+
+          div.appendChild(nameSpan);
+          div.appendChild(tagSpan);
+
+          div.addEventListener('click', () => applyHistoryState(idx));
           list.appendChild(div);
         });
         list.scrollTop = list.scrollHeight;
@@ -1202,7 +1531,9 @@
         ];
         selectedLayerIndex = 1;
         historyStack = [];
+        historyIndex = -1;
         adjBaseSnapshot = null;
+        canvasDropHint.style.display = 'block';
         clearSelection();
         renderLayersUI();
         renderComposite();
@@ -1276,11 +1607,12 @@
       }
 
       // Layer Opacity & Blend Mode listeners
-      document.getElementById('layerOpacityInput').addEventListener('input', (e) => {
+      document.getElementById('layerOpacityInput').addEventListener('change', (e) => {
         const val = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 100));
         layers[selectedLayerIndex].opacity = val;
         renderLayersUI();
         renderComposite();
+        pushHistory(`Opacity: ${val}%`);
       });
 
       document.getElementById('blendModeSelect').addEventListener('change', (e) => {
@@ -1304,74 +1636,105 @@
       });
 
       const toolNames = {
-        move: 'Move Tool',
-        marquee: 'Rectangular Marquee',
-        magicwand: 'Magic Wand Tool',
-        crop: 'Crop Tool',
-        eyedropper: 'Eyedropper Tool',
-        spotheal: 'Spot Healing Brush',
-        brush: 'Brush Tool',
-        clone: 'Clone Stamp Tool',
-        eraser: 'Eraser Tool',
-        gradient: 'Gradient Tool',
-        blur: 'Iris Blur Tool',
-        dodge: 'Dodge Tool',
-        type: 'Horizontal Type Tool',
-        rect: 'Rectangle Tool',
-        zoom: 'Zoom Tool'
+        move: 'Move Tool (V)',
+        marquee: 'Rectangular Marquee (M)',
+        lasso: 'Lasso Tool (L)',
+        magicwand: 'Quick Selection / Magic Wand (W)',
+        crop: 'Crop Tool (C)',
+        eyedropper: 'Eyedropper Tool (I)',
+        spotheal: 'Healing Brush / Spot Healing (J)',
+        brush: 'Brush Tool (B)',
+        clone: 'Clone Stamp Tool (S)',
+        eraser: 'Eraser Tool (E)',
+        gradient: 'Gradient Tool (G)',
+        type: 'Type (Text) Tool (T)',
+        hand: 'Hand / Pan Tool (H)',
+        zoom: 'Zoom Tool (Z)'
       };
+
+      function updateCanvasCursor() {
+        if (currentTool === 'hand') canvas.style.cursor = 'grab';
+        else if (currentTool === 'move') canvas.style.cursor = 'move';
+        else if (currentTool === 'zoom') canvas.style.cursor = 'zoom-in';
+        else if (currentTool === 'type') canvas.style.cursor = 'text';
+        else canvas.style.cursor = 'crosshair';
+      }
 
       function setTool(tool) {
         currentTool = tool;
         document.querySelectorAll('.tool-slot').forEach(el => el.classList.remove('active'));
         const slot = document.querySelector(`.tool-slot[data-tool="${tool}"]`);
         if (slot) slot.classList.add('active');
-        document.getElementById('activeToolLabel').textContent = toolNames[tool] || tool;
+        const label = tool === 'marquee'
+          ? (marqueeShape === 'ellipse' ? 'Elliptical Marquee (M)' : 'Rectangular Marquee (M)')
+          : (toolNames[tool] || tool);
+        document.getElementById('activeToolLabel').textContent = label;
+        updateCanvasCursor();
         updateStatusBar();
+      }
+
+      function cycleMarquee() {
+        marqueeShape = marqueeShape === 'rect' ? 'ellipse' : 'rect';
+        const mSlot = document.getElementById('marqueeToolSlot');
+        mSlot.innerHTML = marqueeShape === 'ellipse' ? '&#9711;' : '&#11034;';
+        if (marqueeShape === 'ellipse') marqueeBox.classList.add('elliptical');
+        else marqueeBox.classList.remove('elliptical');
+        setTool('marquee');
       }
 
       document.querySelectorAll('.tool-slot[data-tool]').forEach(slot => {
         slot.addEventListener('click', () => setTool(slot.dataset.tool));
       });
 
-      // Color & RGB
-      function syncColorUI(r, g, b) {
-        r = Math.max(0, Math.min(255, parseInt(r, 10) || 0));
-        g = Math.max(0, Math.min(255, parseInt(g, 10) || 0));
-        b = Math.max(0, Math.min(255, parseInt(b, 10) || 0));
+      // Color Swatches
+      function syncFgColor(hex) {
+        document.getElementById('fgSwatch').style.backgroundColor = hex;
+        document.getElementById('fgColorPicker').value = hex;
+        const r = parseInt(hex.slice(1, 3), 16);
+        const g = parseInt(hex.slice(3, 5), 16);
+        const b = parseInt(hex.slice(5, 7), 16);
         document.getElementById('rSlider').value = r;
         document.getElementById('gSlider').value = g;
         document.getElementById('bSlider').value = b;
         document.getElementById('rVal').textContent = r;
         document.getElementById('gVal').textContent = g;
         document.getElementById('bVal').textContent = b;
-
-        const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
-        document.getElementById('fgSwatch').style.backgroundColor = hex;
-        document.getElementById('fgColorPicker').value = hex;
       }
+
+      function syncBgColor(hex) {
+        document.getElementById('bgSwatch').style.backgroundColor = hex;
+        document.getElementById('bgColorPicker').value = hex;
+      }
+
+      function swapColors() {
+        const fg = document.getElementById('fgColorPicker').value;
+        const bg = document.getElementById('bgColorPicker').value;
+        syncFgColor(bg);
+        syncBgColor(fg);
+      }
+
+      function resetDefaultColors() {
+        syncFgColor('#000000');
+        syncBgColor('#ffffff');
+      }
+
+      document.getElementById('swapColorsBtn').addEventListener('click', swapColors);
+      document.getElementById('resetColorsBtn').addEventListener('click', resetDefaultColors);
 
       ['rSlider', 'gSlider', 'bSlider'].forEach(id => {
         document.getElementById(id).addEventListener('input', () => {
-          syncColorUI(
-            document.getElementById('rSlider').value,
-            document.getElementById('gSlider').value,
-            document.getElementById('bSlider').value
-          );
+          const r = parseInt(document.getElementById('rSlider').value, 10) || 0;
+          const g = parseInt(document.getElementById('gSlider').value, 10) || 0;
+          const b = parseInt(document.getElementById('bSlider').value, 10) || 0;
+          const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
+          syncFgColor(hex);
         });
       });
 
       document.getElementById('fgSwatch').addEventListener('click', () => document.getElementById('fgColorPicker').click());
       document.getElementById('bgSwatch').addEventListener('click', () => document.getElementById('bgColorPicker').click());
-
-      document.getElementById('fgColorPicker').addEventListener('input', (e) => {
-        const hex = e.target.value;
-        syncColorUI(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
-      });
-
-      document.getElementById('bgColorPicker').addEventListener('input', (e) => {
-        document.getElementById('bgSwatch').style.backgroundColor = e.target.value;
-      });
+      document.getElementById('fgColorPicker').addEventListener('input', (e) => syncFgColor(e.target.value));
+      document.getElementById('bgColorPicker').addEventListener('input', (e) => syncBgColor(e.target.value));
 
       document.getElementById('spectrumBar').addEventListener('click', (e) => {
         const rect = e.currentTarget.getBoundingClientRect();
@@ -1385,24 +1748,120 @@
         else if (hue < 240) { g1 = x; b1 = 1; }
         else if (hue < 300) { r1 = x; b1 = 1; }
         else { r1 = 1; b1 = x; }
-        syncColorUI(Math.round(r1 * 255), Math.round(g1 * 255), Math.round(b1 * 255));
+        const hex = '#' + [Math.round(r1 * 255), Math.round(g1 * 255), Math.round(b1 * 255)]
+          .map(v => v.toString(16).padStart(2, '0')).join('');
+        syncFgColor(hex);
       });
 
-      // Open Photo (Preserves aspect ratio and full resolution up to 1600px)
-      function triggerOpen() {
-        document.getElementById('photoFileInput').click();
+      // Free Transform (Ctrl+T)
+      function startFreeTransform() {
+        const target = layers[selectedLayerIndex];
+        if (!target || target.locked) {
+          alert('Select an unlocked layer (such as Photo Layer) to use Free Transform (Ctrl+T).');
+          return;
+        }
+        isFreeTransforming = true;
+        transformBaseSnapshot = cloneCanvas(target.canvas);
+        document.getElementById('tfScaleW').value = 100;
+        document.getElementById('tfScaleH').value = 100;
+        document.getElementById('tfAngle').value = 0;
+        document.getElementById('defaultToolOptions').style.display = 'none';
+        document.getElementById('transformOptionsBar').style.display = 'flex';
+        transformBox.style.display = 'block';
+        transformBox.style.inset = '4px';
       }
 
-      document.getElementById('openPhotoBtn').addEventListener('click', triggerOpen);
+      function previewFreeTransform() {
+        if (!isFreeTransforming || !transformBaseSnapshot) return;
+        const target = layers[selectedLayerIndex];
+        const lctx = target.canvas.getContext('2d');
+        const sw = (parseFloat(document.getElementById('tfScaleW').value) || 100) / 100;
+        const sh = (parseFloat(document.getElementById('tfScaleH').value) || 100) / 100;
+        const angle = ((parseFloat(document.getElementById('tfAngle').value) || 0) * Math.PI) / 180;
 
-      document.getElementById('photoFileInput').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        docName = file.name;
+        lctx.clearRect(0, 0, canvas.width, canvas.height);
+        lctx.save();
+        lctx.translate(canvas.width / 2, canvas.height / 2);
+        lctx.rotate(angle);
+        lctx.scale(sw, sh);
+        lctx.drawImage(transformBaseSnapshot, -canvas.width / 2, -canvas.height / 2);
+        lctx.restore();
+        renderComposite();
+      }
+
+      function commitFreeTransform() {
+        if (!isFreeTransforming) return;
+        isFreeTransforming = false;
+        transformBaseSnapshot = null;
+        transformBox.style.display = 'none';
+        document.getElementById('transformOptionsBar').style.display = 'none';
+        document.getElementById('defaultToolOptions').style.display = 'flex';
+        pushHistory('Free Transform (Ctrl+T)');
+      }
+
+      function cancelFreeTransform() {
+        if (!isFreeTransforming) return;
+        if (transformBaseSnapshot) {
+          const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
+          lctx.clearRect(0, 0, canvas.width, canvas.height);
+          lctx.drawImage(transformBaseSnapshot, 0, 0);
+          renderComposite();
+        }
+        isFreeTransforming = false;
+        transformBaseSnapshot = null;
+        transformBox.style.display = 'none';
+        document.getElementById('transformOptionsBar').style.display = 'none';
+        document.getElementById('defaultToolOptions').style.display = 'flex';
+      }
+
+      ['tfScaleW', 'tfScaleH', 'tfAngle'].forEach(id => {
+        document.getElementById(id).addEventListener('input', previewFreeTransform);
+      });
+      document.getElementById('tfCommitBtn').addEventListener('click', commitFreeTransform);
+      document.getElementById('tfCancelBtn').addEventListener('click', cancelFreeTransform);
+      document.getElementById('freeTransformBtn').addEventListener('click', startFreeTransform);
+
+      // Unified Image File Loader (Used by Open Button, Drag & Drop, and Clipboard Paste)
+      function loadImageFile(file, asNewLayer = false) {
+        if (!file || !file.type.startsWith('image/')) {
+          alert('Please drop or select a valid image file (PNG, JPG, WebP, GIF, BMP).');
+          return;
+        }
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
+            canvasDropHint.style.display = 'none';
+
+            if (asNewLayer) {
+              // Place dropped/selected image onto a new centered layer inside existing document
+              const scale = Math.min(1, (canvas.width * 0.8) / img.width, (canvas.height * 0.8) / img.height);
+              const pw = Math.max(1, Math.round(img.width * scale));
+              const ph = Math.max(1, Math.round(img.height * scale));
+              const px = Math.floor((canvas.width - pw) / 2);
+              const py = Math.floor((canvas.height - ph) / 2);
+
+              const layerCanvas = createLayerCanvas(canvas.width, canvas.height, null);
+              layerCanvas.getContext('2d').drawImage(img, px, py, pw, ph);
+
+              layers.push({
+                name: file.name || 'Placed Layer',
+                visible: true,
+                locked: false,
+                opacity: 100,
+                blendMode: 'source-over',
+                canvas: layerCanvas
+              });
+              selectedLayerIndex = layers.length - 1;
+              adjBaseSnapshot = null;
+              renderLayersUI();
+              renderComposite();
+              pushHistory('Place: ' + (file.name || 'Image'));
+              return;
+            }
+
+            // Open as primary document preserving natural aspect ratio
+            docName = file.name || 'Dropped_Image.png';
             sourcePhoto = img;
             const maxDim = 1600;
             const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
@@ -1412,7 +1871,7 @@
             canvas.width = drawW;
             canvas.height = drawH;
             zoomLevel = 1;
-            canvas.style.transform = 'scale(1)';
+            document.getElementById('canvasWrapper').style.transform = 'scale(1)';
 
             layers = [
               { name: 'Background', visible: true, locked: true, opacity: 100, blendMode: 'source-over', canvas: createLayerCanvas(drawW, drawH, '#ffffff') },
@@ -1424,17 +1883,99 @@
             clearSelection();
             renderLayersUI();
             renderComposite();
-            pushHistory('Open: ' + file.name);
+            pushHistory('Open: ' + docName);
           };
           img.src = ev.target.result;
         };
         reader.readAsDataURL(file);
+      }
+
+      function triggerOpen() {
+        document.getElementById('photoFileInput').click();
+      }
+
+      function triggerPlaceLayer() {
+        document.getElementById('placeLayerFileInput').click();
+      }
+
+      document.getElementById('openPhotoBtn').addEventListener('click', triggerOpen);
+
+      document.getElementById('photoFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) loadImageFile(file, false);
         e.target.value = '';
+      });
+
+      document.getElementById('placeLayerFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) loadImageFile(file, true);
+        e.target.value = '';
+      });
+
+      // Global Drag & Drop Support (Drop anywhere in the window; hold Shift while dropping to place as a new layer)
+      let dragCounter = 0;
+
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+          dragCounter++;
+          dropOverlay.classList.add('active');
+        }
+      });
+
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) {
+          e.dataTransfer.dropEffect = 'copy';
+        }
+      });
+
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) {
+          dropOverlay.classList.remove('active');
+        }
+      });
+
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dragCounter = 0;
+        dropOverlay.classList.remove('active');
+
+        const files = e.dataTransfer ? e.dataTransfer.files : null;
+        if (files && files.length > 0) {
+          // First dropped file opens as document (or places onto layer if Shift is held)
+          loadImageFile(files[0], e.shiftKey);
+          // Any additional dropped files in a multi-file drop are added as extra layers
+          for (let i = 1; i < files.length; i++) {
+            loadImageFile(files[i], true);
+          }
+        }
+      });
+
+      // Clipboard Paste Image Support (Ctrl+V)
+      window.addEventListener('paste', (e) => {
+        const items = e.clipboardData ? e.clipboardData.items : [];
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type.startsWith('image/')) {
+            const blob = items[i].getAsFile();
+            if (blob) {
+              loadImageFile(blob, !!sourcePhoto);
+              break;
+            }
+          }
+        }
       });
 
       // Selection Marquee helpers
       function clearSelection() {
         selectionRect = null;
+        lassoPoints = [];
         marqueeBox.style.display = 'none';
       }
 
@@ -1453,10 +1994,10 @@
         marqueeBox.style.height = (selectionRect.h * scaleY) + 'px';
       }
 
-      // CS6 Content-Aware Fill (Samples surrounding border colors to patch blemishes/marks cleanly)
+      // CS6 Content-Aware Fill
       function contentAwareFill() {
         if (!selectionRect || selectionRect.w < 2 || selectionRect.h < 2) {
-          alert('First select an area using the Rectangular Marquee Tool (M), then click Content-Aware Fill.');
+          alert('First select an area using the Marquee (M) or Lasso (L) tool, then click Content-Aware Fill.');
           return;
         }
         const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
@@ -1469,7 +2010,6 @@
         for (let py = y; py < y + h; py++) {
           for (let px = x; px < x + w; px++) {
             if (px < 0 || px >= cw || py < 0 || py >= ch) continue;
-            // Sample nearest outside pixels (top, bottom, left, right)
             const topY = Math.max(0, y - 2);
             const botY = Math.min(ch - 1, y + h + 1);
             const leftX = Math.max(0, x - 2);
@@ -1498,7 +2038,7 @@
         pushHistory('Content-Aware Fill');
       }
 
-      // Crop to Marquee Selection
+      // Crop to Selection
       function cropToSelection() {
         if (!selectionRect || selectionRect.w < 10 || selectionRect.h < 10) {
           alert('Drag a selection box with the Crop (C) or Marquee (M) tool first.');
@@ -1564,6 +2104,33 @@
         floodFillWhite(2, 2, tol);
       }
 
+      // Spot Healing & Clone Stamp helper
+      function applyHealingOrClone(lctx, x, y, size) {
+        const r = Math.max(2, Math.floor(size / 2));
+        if (currentTool === 'clone' && cloneSource) {
+          lctx.save();
+          lctx.beginPath();
+          lctx.arc(x, y, r, 0, Math.PI * 2);
+          lctx.clip();
+          lctx.drawImage(
+            layers[selectedLayerIndex].canvas,
+            cloneSource.x - r, cloneSource.y - r, r * 2, r * 2,
+            x - r, y - r, r * 2, r * 2
+          );
+          lctx.restore();
+        } else {
+          const sx = Math.max(0, Math.min(canvas.width - r * 2, x - r - size));
+          const sy = Math.max(0, Math.min(canvas.height - r * 2, y - r));
+          lctx.save();
+          lctx.globalAlpha = 0.65;
+          lctx.beginPath();
+          lctx.arc(x, y, r, 0, Math.PI * 2);
+          lctx.clip();
+          lctx.drawImage(layers[selectedLayerIndex].canvas, sx, sy, r * 2, r * 2, x - r, y - r, r * 2, r * 2);
+          lctx.restore();
+        }
+      }
+
       // Canvas mouse events
       function getCanvasCoords(e) {
         const rect = canvas.getBoundingClientRect();
@@ -1575,15 +2142,37 @@
       canvas.addEventListener('mousedown', (e) => {
         const { x, y } = getCanvasCoords(e);
 
+        if (currentTool === 'hand') {
+          isPanning = true;
+          canvas.style.cursor = 'grabbing';
+          panStart = {
+            x: e.clientX,
+            y: e.clientY,
+            scrollLeft: docWorkspace.scrollLeft,
+            scrollTop: docWorkspace.scrollTop
+          };
+          return;
+        }
+
+        if (currentTool === 'move') {
+          const target = layers[selectedLayerIndex];
+          if (target.locked) return;
+          isMovingLayer = true;
+          moveStart = { x, y };
+          moveLayerSnapshot = cloneCanvas(target.canvas);
+          return;
+        }
+
         if (currentTool === 'eyedropper') {
           const px = ctx.getImageData(x, y, 1, 1).data;
-          syncColorUI(px[0], px[1], px[2]);
+          const hex = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+          syncFgColor(hex);
           return;
         }
 
         if (currentTool === 'zoom') {
           zoomLevel = e.altKey ? Math.max(0.25, zoomLevel - 0.25) : Math.min(3, zoomLevel + 0.25);
-          canvas.style.transform = `scale(${zoomLevel})`;
+          document.getElementById('canvasWrapper').style.transform = `scale(${zoomLevel})`;
           updateStatusBar();
           return;
         }
@@ -1602,6 +2191,32 @@
           return;
         }
 
+        if (currentTool === 'lasso') {
+          isSelecting = true;
+          lassoPoints = [{ x, y }];
+          selectionRect = { x, y, w: 1, h: 1 };
+          updateMarqueeVisual();
+          return;
+        }
+
+        if (currentTool === 'gradient') {
+          const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
+          const fg = document.getElementById('fgColorPicker').value;
+          const bg = document.getElementById('bgColorPicker').value;
+          const grad = lctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+          grad.addColorStop(0, fg);
+          grad.addColorStop(1, bg);
+          lctx.fillStyle = grad;
+          if (selectionRect && selectionRect.w > 2 && selectionRect.h > 2) {
+            lctx.fillRect(selectionRect.x, selectionRect.y, selectionRect.w, selectionRect.h);
+          } else {
+            lctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          renderComposite();
+          pushHistory('Gradient Fill (G)');
+          return;
+        }
+
         if (currentTool === 'type') {
           const txt = prompt('Enter text to place on canvas:', 'PASSPORT');
           if (txt) {
@@ -1614,23 +2229,32 @@
             lctx.fillText(txt, x, y);
             adjBaseSnapshot = null;
             renderComposite();
-            pushHistory('Type Tool');
+            pushHistory('Type Tool (T)');
           }
           return;
         }
 
+        if (currentTool === 'clone' && e.altKey) {
+          cloneSource = { x, y };
+          return;
+        }
+
         isDrawing = true;
+        canvasDropHint.style.display = 'none';
         const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
         const size = parseInt(document.getElementById('brushSizeInput').value, 10) || 25;
+
+        if (currentTool === 'spotheal' || currentTool === 'clone') {
+          applyHealingOrClone(lctx, x, y, size);
+          renderComposite();
+          return;
+        }
+
         lctx.lineWidth = size;
         lctx.lineCap = 'round';
         lctx.strokeStyle = currentTool === 'eraser'
           ? (document.getElementById('bgSwatch').style.backgroundColor || '#ffffff')
           : document.getElementById('fgColorPicker').value;
-
-        if (currentTool === 'dodge') {
-          lctx.strokeStyle = 'rgba(255,255,255,0.22)';
-        }
 
         lctx.beginPath();
         lctx.moveTo(x, y);
@@ -1640,19 +2264,54 @@
       });
 
       canvas.addEventListener('mousemove', (e) => {
+        if (isPanning) {
+          docWorkspace.scrollLeft = panStart.scrollLeft - (e.clientX - panStart.x);
+          docWorkspace.scrollTop = panStart.scrollTop - (e.clientY - panStart.y);
+          return;
+        }
+
         const { x, y } = getCanvasCoords(e);
+
+        if (isMovingLayer && moveLayerSnapshot) {
+          const dx = x - moveStart.x;
+          const dy = y - moveStart.y;
+          const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
+          lctx.clearRect(0, 0, canvas.width, canvas.height);
+          lctx.drawImage(moveLayerSnapshot, dx, dy);
+          renderComposite();
+          return;
+        }
+
         if (isSelecting) {
-          selectionRect = {
-            x: Math.min(selStart.x, x),
-            y: Math.min(selStart.y, y),
-            w: Math.abs(x - selStart.x),
-            h: Math.abs(y - selStart.y)
-          };
+          if (currentTool === 'lasso') {
+            lassoPoints.push({ x, y });
+            const xs = lassoPoints.map(p => p.x);
+            const ys = lassoPoints.map(p => p.y);
+            const minX = Math.min(...xs), maxX = Math.max(...xs);
+            const minY = Math.min(...ys), maxY = Math.max(...ys);
+            selectionRect = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+          } else {
+            selectionRect = {
+              x: Math.min(selStart.x, x),
+              y: Math.min(selStart.y, y),
+              w: Math.abs(x - selStart.x),
+              h: Math.abs(y - selStart.y)
+            };
+          }
           updateMarqueeVisual();
           return;
         }
+
         if (!isDrawing) return;
         const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
+        const size = parseInt(document.getElementById('brushSizeInput').value, 10) || 25;
+
+        if (currentTool === 'spotheal' || currentTool === 'clone') {
+          applyHealingOrClone(lctx, x, y, size);
+          renderComposite();
+          return;
+        }
+
         lctx.lineTo(x, y);
         lctx.stroke();
         lctx.beginPath();
@@ -1661,6 +2320,16 @@
       });
 
       window.addEventListener('mouseup', () => {
+        if (isPanning) {
+          isPanning = false;
+          updateCanvasCursor();
+        }
+        if (isMovingLayer) {
+          isMovingLayer = false;
+          moveLayerSnapshot = null;
+          adjBaseSnapshot = null;
+          pushHistory('Move Layer (V)');
+        }
         if (isSelecting) {
           isSelecting = false;
           if (currentTool === 'crop' && selectionRect && selectionRect.w > 12 && selectionRect.h > 12) {
@@ -1764,7 +2433,6 @@
 
       // Generate High-Resolution A4 Passport Print Sheet (2480 x 3508 px, 300 DPI)
       function generateA4PassportSheet() {
-        // Use current edited active photo layer if available, else composite
         const photoLayer = layers.find(l => l.name === 'Photo Layer') || layers[selectedLayerIndex];
         const buildSheet = (imgEl) => {
           const a4W = 2480;
@@ -1772,6 +2440,7 @@
           canvas.width = a4W;
           canvas.height = a4H;
           docName = 'A4_Passport_Print_300DPI.psd';
+          canvasDropHint.style.display = 'none';
 
           const cols = parseInt(document.getElementById('passportCols').value, 10) || 6;
           const rows = parseInt(document.getElementById('passportRows').value, 10) || 1;
@@ -1853,12 +2522,15 @@
       // Modals
       function openNewModal() { document.getElementById('newDocModal').classList.add('show'); }
       function openTrimModal() { document.getElementById('trimModal').classList.add('show'); }
+      function openShortcutsModal() { document.getElementById('shortcutsModal').classList.add('show'); }
       function closeModals() {
         document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('show'));
       }
 
       document.getElementById('cancelNewDocBtn').addEventListener('click', closeModals);
       document.getElementById('cancelTrimBtn').addEventListener('click', closeModals);
+      document.getElementById('closeShortcutsBtn').addEventListener('click', closeModals);
+      document.getElementById('shortcutsHelpBtn').addEventListener('click', openShortcutsModal);
 
       document.getElementById('docPresetSelect').addEventListener('change', (e) => {
         if (e.target.value === 'a4_300') {
@@ -1917,6 +2589,7 @@
       const actions = {
         openNewModal,
         triggerOpen,
+        triggerPlaceLayer,
         clearDocument: () => {
           canvas.width = 840;
           canvas.height = 600;
@@ -1929,6 +2602,8 @@
         generateA4PassportSheet,
         printDoc: () => window.print(),
         undoStep,
+        redoStep,
+        toggleFreeTransform: () => isFreeTransforming ? commitFreeTransform() : startFreeTransform(),
         contentAwareFill,
         fillActiveLayerWithFg: () => {
           const lctx = layers[selectedLayerIndex].canvas.getContext('2d');
@@ -1974,8 +2649,9 @@
         addLayer,
         flattenLayers,
         clearSelection,
+        cycleMarquee,
         selectMagicWand: () => setTool('magicwand'),
-        selectMarquee: () => setTool('marquee'),
+        selectLasso: () => setTool('lasso'),
         irisBlurFilter: () => {
           const target = layers[selectedLayerIndex];
           const snap = cloneCanvas(target.canvas);
@@ -1990,17 +2666,17 @@
         sharpenCanvas: () => quickAdjust(2, 12),
         zoomIn: () => {
           zoomLevel = Math.min(3, zoomLevel + 0.25);
-          canvas.style.transform = `scale(${zoomLevel})`;
+          document.getElementById('canvasWrapper').style.transform = `scale(${zoomLevel})`;
           updateStatusBar();
         },
         zoomOut: () => {
           zoomLevel = Math.max(0.25, zoomLevel - 0.25);
-          canvas.style.transform = `scale(${zoomLevel})`;
+          document.getElementById('canvasWrapper').style.transform = `scale(${zoomLevel})`;
           updateStatusBar();
         },
         resetZoom: () => {
           zoomLevel = 1;
-          canvas.style.transform = 'scale(1)';
+          document.getElementById('canvasWrapper').style.transform = 'scale(1)';
           updateStatusBar();
         },
         toggleLayersPanel: () => {
@@ -2019,7 +2695,8 @@
           const el = document.getElementById('historyPanelBox');
           el.style.display = el.style.display === 'none' ? 'flex' : 'none';
         },
-        aboutApp: () => alert('ProPhoto Studio CS6 — Professional Dark-UI Photo Editor & A4 Passport Print Studio')
+        openShortcutsModal,
+        aboutApp: () => alert('ProPhoto Studio CS6 — Drag & Drop + Full Adobe Keyboard Shortcuts & A4 Passport Print Studio')
       };
 
       document.querySelectorAll('.dropdown-row[data-action]').forEach(row => {
@@ -2036,7 +2713,14 @@
       document.getElementById('cropSelBtn').addEventListener('click', cropToSelection);
       document.getElementById('genPassportBtn').addEventListener('click', generateA4PassportSheet);
       document.getElementById('exportPngBtn').addEventListener('click', saveAsPng);
+
       document.getElementById('undoBtn').addEventListener('click', undoStep);
+      document.getElementById('redoBtn').addEventListener('click', redoStep);
+      document.getElementById('optUndoBtn').addEventListener('click', undoStep);
+      document.getElementById('optRedoBtn').addEventListener('click', redoStep);
+      document.getElementById('panelUndoBtn').addEventListener('click', undoStep);
+      document.getElementById('panelRedoBtn').addEventListener('click', redoStep);
+
       document.getElementById('adjSharpen').addEventListener('click', () => quickAdjust(2, 12));
       document.getElementById('dupLayerBtn').addEventListener('click', duplicateActiveLayer);
       document.getElementById('newLayerBtn').addEventListener('click', addLayer);
@@ -2058,20 +2742,90 @@
         }
       });
 
-      // Keyboard Shortcuts (Ctrl+Z Undo, Ctrl+D Deselect, Ctrl+J Duplicate)
+      // Keyboard Shortcuts
       window.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+
+        if (e.code === 'Space' && !e.repeat) {
           e.preventDefault();
-          undoStep();
-        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
-          e.preventDefault();
-          clearSelection();
-        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
-          e.preventDefault();
-          duplicateActiveLayer();
+          if (currentTool !== 'hand') {
+            previousToolBeforeSpace = currentTool;
+            setTool('hand');
+          }
+          return;
+        }
+
+        if (isFreeTransforming) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitFreeTransform();
+            return;
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelFreeTransform();
+            return;
+          }
+        }
+
+        const mod = e.ctrlKey || e.metaKey;
+        const key = e.key.toLowerCase();
+
+        if (mod) {
+          if (key === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            undoStep();
+          } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+            e.preventDefault();
+            redoStep();
+          } else if (key === 't') {
+            e.preventDefault();
+            startFreeTransform();
+          } else if (key === 'd') {
+            e.preventDefault();
+            clearSelection();
+          } else if (key === 'j') {
+            e.preventDefault();
+            duplicateActiveLayer();
+          } else if (key === 'n' && e.shiftKey) {
+            e.preventDefault();
+            addLayer();
+          } else if (key === 's') {
+            e.preventDefault();
+            saveAsPng();
+          } else if (key === 'o') {
+            e.preventDefault();
+            triggerOpen();
+          }
+          return;
+        }
+
+        if (key === 'v') setTool('move');
+        else if (key === 'm' && e.shiftKey) cycleMarquee();
+        else if (key === 'm') setTool('marquee');
+        else if (key === 'l') setTool('lasso');
+        else if (key === 'w') setTool('magicwand');
+        else if (key === 'c') setTool('crop');
+        else if (key === 'i') setTool('eyedropper');
+        else if (key === 'j') setTool('spotheal');
+        else if (key === 'b') setTool('brush');
+        else if (key === 's') setTool('clone');
+        else if (key === 'e') setTool('eraser');
+        else if (key === 'g') setTool('gradient');
+        else if (key === 't') setTool('type');
+        else if (key === 'h') setTool('hand');
+        else if (key === 'z') setTool('zoom');
+        else if (key === 'x') swapColors();
+        else if (key === 'd') resetDefaultColors();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && previousToolBeforeSpace) {
+          setTool(previousToolBeforeSpace);
+          previousToolBeforeSpace = null;
         }
       });
 
+      resetDefaultColors();
       initDefaultWorkspace();
     })();
   </script>
