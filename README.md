@@ -1,11 +1,13 @@
-# ProPhoto Studio CS6 - Drag & Drop + Full Adobe Shortcuts Edition
+# ProPhoto Studio CS6 - Full New Document Dialog & Professional Workspace
 
 ## How to Run
-1. Extract `ProPhoto_CS6_DragDrop.zip`.
+1. Extract `ProPhoto_CS6_NewDialog_Edition.zip`.
 2. Open `index.html` in any web browser or deploy it to GitHub Pages.
 
-## Drag & Drop & Paste File Support
-- **Drag & Drop Anywhere:** Drag any image file (`PNG`, `JPG`, `WebP`, `GIF`, `BMP`) from your desktop or file explorer and drop it anywhere onto the window to open it immediately at its natural aspect ratio.
-- **Drop as New Layer:** Hold **`Shift`** while dropping an image (or drop multiple images at once) to place additional images onto separate layers inside your active document.
-- **Clipboard Paste (`Ctrl + V` / `Cmd + V`):** Paste screenshots or copied images directly onto the canvas.
-- **File Menu:** Also supports `File > Open / Drop File...` (`Ctrl+O`) and `File > Place Image as New Layer...`.
+## New Document Dialog Features (`Ctrl + N` or `File > New...`)
+- **Name & Presets:** Custom document naming plus preset categories (`Clipboard`, `Default Photoshop Size`, `U.S. Paper`, `International Paper` including `A4`, `Photo` including `Passport 35×45 mm` and `2×2 in`, and `Web`).
+- **Live Unit Conversion:** Switch Width and Height seamlessly between `pixels`, `inches`, `cm`, and `mm` with automatic conversion based on the chosen Resolution (`pixels/inch` or `pixels/cm`).
+- **Color Mode & Bit Depth:** Select `RGB Color`, `Grayscale`, `CMYK Color`, or `Bitmap` at `8 bit`, `16 bit`, or `32 bit`.
+- **Background Contents:** Start with `White`, `Background Color`, or `Transparent` (with Photoshop-style checkerboard transparency preview).
+- **Live Image Size Calculator:** Automatically computes exact uncompressed file size (`K` / `M`) and pixel dimensions as you adjust settings.
+- **Save & Delete Custom Presets:** Save your own custom document sizes to browser storage and recall or delete them anytime.

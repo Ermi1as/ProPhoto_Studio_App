@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProPhoto Studio CS6 - Drag & Drop + Full Adobe Shortcuts Edition</title>
+  <title>ProPhoto Studio CS6 - Professional Document & Passport Studio</title>
   <style>
     :root {
       --cs6-bg-darkest: #1e1e1e;
@@ -446,10 +446,19 @@
       box-shadow: 0 8px 28px rgba(0,0,0,0.75);
       border: 1px solid #0f0f0f;
       transform-origin: center center;
+      /* Checkerboard background for Transparent New Documents */
+      background-image:
+        linear-gradient(45deg, #cccccc 25%, transparent 25%),
+        linear-gradient(-45deg, #cccccc 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cccccc 75%),
+        linear-gradient(-45deg, transparent 75%, #cccccc 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+      background-color: #ffffff;
     }
 
     canvas#cs6Canvas {
-      background-color: #ffffff;
+      background-color: transparent;
       cursor: crosshair;
       max-width: calc(100vw - 340px);
       max-height: calc(100vh - 135px);
@@ -459,14 +468,13 @@
       display: block;
     }
 
-    /* Subtle Drop Hint Badge on Blank Canvas */
     .canvas-drop-hint {
       position: absolute;
       bottom: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(24, 24, 24, 0.78);
-      color: #cccccc;
+      background: rgba(24, 24, 24, 0.82);
+      color: #d6d6d6;
       border: 1px solid #444;
       padding: 4px 12px;
       border-radius: 3px;
@@ -775,7 +783,7 @@
       background: var(--cs6-panel-bg);
       color: var(--cs6-text);
       border: 1px solid #121212;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      box-shadow: 0 12px 34px rgba(0,0,0,0.85);
       width: 360px;
       padding: 12px;
       border-radius: 3px;
@@ -788,6 +796,162 @@
       margin-bottom: 10px;
       padding-bottom: 6px;
       border-bottom: 1px solid #454545;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Authentic Adobe Photoshop "New" Dialog Box (Ctrl+N) */
+    .ps-new-dialog {
+      width: 490px;
+      background: #e6e6e6;
+      color: #111111;
+      border: 1px solid #333;
+      box-shadow: 0 14px 38px rgba(0,0,0,0.85);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .ps-new-titlebar {
+      background: linear-gradient(to bottom, #f5f5f5, #dcdcdc);
+      border-bottom: 1px solid #b5b5b5;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      color: #222;
+    }
+
+    .ps-new-close {
+      cursor: pointer;
+      padding: 0 5px;
+      font-size: 13px;
+      color: #444;
+    }
+    .ps-new-close:hover {
+      color: #000;
+    }
+
+    .ps-new-body {
+      display: flex;
+      padding: 14px;
+      gap: 16px;
+    }
+
+    .ps-new-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ps-new-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ps-new-label {
+      width: 112px;
+      text-align: right;
+      color: #222;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .ps-new-input {
+      background: #ffffff;
+      color: #111111;
+      border: 1px solid #8e8e8e;
+      padding: 3px 6px;
+      font-size: 11px;
+      border-radius: 1px;
+      height: 22px;
+    }
+
+    .ps-new-input:focus {
+      outline: 1px solid #2d74da;
+      border-color: #2d74da;
+    }
+
+    .ps-new-input:disabled {
+      background: #efefef;
+      color: #888888;
+    }
+
+    .ps-new-right {
+      width: 112px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ps-dialog-btn {
+      width: 100%;
+      padding: 4px 8px;
+      background: linear-gradient(to bottom, #f8f8f8, #e1e1e1);
+      color: #111;
+      border: 1px solid #8c8c8c;
+      border-radius: 2px;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .ps-dialog-btn:hover:not(:disabled) {
+      background: linear-gradient(to bottom, #ffffff, #eaeaea);
+      border-color: #555;
+    }
+
+    .ps-dialog-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .ps-dialog-btn.ok-default {
+      border: 1.5px solid #2d74da;
+      font-weight: 600;
+    }
+
+    .ps-image-size-box {
+      margin-top: auto;
+      padding-top: 10px;
+      text-align: center;
+      color: #222;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .ps-image-size-box strong {
+      display: block;
+      font-size: 13px;
+      color: #000;
+    }
+
+    .ps-advanced-section {
+      display: none;
+      margin-top: 4px;
+      padding-top: 8px;
+      border-top: 1px solid #c5c5c5;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ps-advanced-section.open {
+      display: flex;
+    }
+
+    .ps-adv-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      color: #222;
+      font-size: 11px;
+      margin-top: 4px;
+      padding-left: 16px;
     }
 
     .modal-field {
@@ -883,7 +1047,7 @@
           <div class="dropdown-row" data-action="autoContrast"><span>Auto Contrast</span><span class="shortcut">Alt+Shift+Ctrl+L</span></div>
           <div class="dropdown-row" data-action="autoColor"><span>Auto Color</span><span class="shortcut">Shift+Ctrl+B</span></div>
           <div class="menu-sep"></div>
-          <div class="dropdown-row" data-action="openNewModal"><span>Image Size...</span><span class="shortcut">Alt+Ctrl+I</span></div>
+          <div class="dropdown-row" data-action="openNewModal"><span>Image Size / New Canvas...</span><span class="shortcut">Alt+Ctrl+I</span></div>
           <div class="dropdown-row" data-action="rotate90"><span>Image Rotation: 90&deg; CW</span><span class="shortcut">&#9656;</span></div>
           <div class="dropdown-row" data-action="cropToSelection"><span>Crop to Selection</span><span class="shortcut"></span></div>
           <div class="dropdown-row" data-action="openTrimModal"><span>Trim...</span><span class="shortcut"></span></div>
@@ -950,6 +1114,7 @@
     </div>
 
     <div class="right-workspace-bar">
+      <button type="button" class="theme-toggle-btn" id="newDocTopBtn" title="Create New Document (Ctrl+N)">New (Ctrl+N)</button>
       <button type="button" class="theme-toggle-btn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>&#8630; Undo</button>
       <button type="button" class="theme-toggle-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>&#8631; Redo</button>
       <button type="button" class="theme-toggle-btn" id="shortcutsHelpBtn" title="View All Keyboard Shortcuts">Shortcuts (?)</button>
@@ -1051,7 +1216,7 @@
       <div class="doc-workspace" id="docWorkspace">
         <div class="canvas-wrapper" id="canvasWrapper">
           <canvas id="cs6Canvas" width="840" height="600"></canvas>
-          <div class="canvas-drop-hint" id="canvasDropHint">Drag &amp; Drop an image file here, paste (Ctrl+V), or click Open Photo</div>
+          <div class="canvas-drop-hint" id="canvasDropHint">Drag &amp; Drop an image file here, press Ctrl+N for New Document, or paste (Ctrl+V)</div>
           <div class="marquee-box" id="marqueeBox"></div>
           <div class="transform-box" id="transformBox">
             <div class="transform-handle th-tl"></div>
@@ -1064,7 +1229,7 @@
 
       <div class="status-bar">
         <span id="statusZoom">100%</span>
-        <span id="statusDims">Doc: 840 px &times; 600 px (300 ppi)</span>
+        <span id="statusDims">Doc: 840 px &times; 600 px (72 ppi)</span>
         <span id="statusTool">Tool: Quick Selection / Magic Wand (W)</span>
       </div>
     </div>
@@ -1213,29 +1378,132 @@
     </div>
   </div>
 
-  <!-- New Document Modal -->
+  <!-- Authentic Adobe Photoshop "New" Document Dialog (Ctrl+N) -->
   <div class="modal-backdrop" id="newDocModal">
-    <div class="modal-box">
-      <div class="modal-title">New Document</div>
-      <div class="modal-field">
-        <label>Preset:</label>
-        <select id="docPresetSelect">
-          <option value="custom">Custom</option>
-          <option value="a4_300">A4 Print Sheet (2480 &times; 3508 px)</option>
-          <option value="passport_single">Single Passport (413 &times; 531 px)</option>
-        </select>
+    <div class="ps-new-dialog">
+      <div class="ps-new-titlebar">
+        <span>New</span>
+        <span class="ps-new-close" id="closeNewDocX" title="Close">&#10005;</span>
       </div>
-      <div class="modal-field">
-        <label>Width (px):</label>
-        <input type="number" id="newDocW" value="2480" min="50" max="6000">
-      </div>
-      <div class="modal-field">
-        <label>Height (px):</label>
-        <input type="number" id="newDocH" value="3508" min="50" max="6000">
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="cs6-btn" id="cancelNewDocBtn">Cancel</button>
-        <button type="button" class="cs6-btn primary" id="okNewDocBtn">OK</button>
+      <div class="ps-new-body">
+        <div class="ps-new-left">
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocName">Name:</label>
+            <input type="text" id="newDocName" class="ps-new-input" value="Untitled-1" style="flex:1;">
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docPresetSelect">Preset:</label>
+            <select id="docPresetSelect" class="ps-new-input" style="flex:1;">
+              <option value="clipboard">Clipboard</option>
+              <option value="default_ps">Default Photoshop Size</option>
+              <option value="us_paper">U.S. Paper</option>
+              <option value="intl_paper" selected>International Paper (A4 / A5)</option>
+              <option value="photo">Photo (Passport / 4x6 / 5x7)</option>
+              <option value="web">Web</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="docSizeSubSelect">Size:</label>
+            <select id="docSizeSubSelect" class="ps-new-input" style="flex:1;"></select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocW">Width:</label>
+            <input type="number" id="newDocW" class="ps-new-input" value="210" step="any" min="1" style="width:95px;">
+            <select id="newDocWUnit" class="ps-new-input" style="width:105px;">
+              <option value="pixels">pixels</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm" selected>mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocH">Height:</label>
+            <input type="number" id="newDocH" class="ps-new-input" value="297" step="any" min="1" style="width:95px;">
+            <select id="newDocHUnit" class="ps-new-input" style="width:105px;">
+              <option value="pixels">pixels</option>
+              <option value="inches">inches</option>
+              <option value="cm">cm</option>
+              <option value="mm" selected>mm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocRes">Resolution:</label>
+            <input type="number" id="newDocRes" class="ps-new-input" value="300" step="any" min="1" max="1200" style="width:95px;">
+            <select id="newDocResUnit" class="ps-new-input" style="width:105px;">
+              <option value="ppi" selected>pixels/inch</option>
+              <option value="ppcm">pixels/cm</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocColorMode">Color Mode:</label>
+            <select id="newDocColorMode" class="ps-new-input" style="width:115px;">
+              <option value="RGB Color" selected>RGB Color</option>
+              <option value="Grayscale">Grayscale</option>
+              <option value="CMYK Color">CMYK Color</option>
+              <option value="Bitmap">Bitmap</option>
+            </select>
+            <select id="newDocBitDepth" class="ps-new-input" style="width:85px;">
+              <option value="8" selected>8 bit</option>
+              <option value="16">16 bit</option>
+              <option value="32">32 bit</option>
+            </select>
+          </div>
+
+          <div class="ps-new-row">
+            <label class="ps-new-label" for="newDocBgContents">Background Contents:</label>
+            <select id="newDocBgContents" class="ps-new-input" style="flex:1;">
+              <option value="white" selected>White</option>
+              <option value="bg_color">Background Color</option>
+              <option value="transparent">Transparent</option>
+            </select>
+          </div>
+
+          <div class="ps-adv-toggle" id="psAdvToggle">
+            <span id="psAdvArrow">&#9662;</span>
+            <span>Advanced</span>
+          </div>
+
+          <div class="ps-advanced-section" id="psAdvancedSection">
+            <div class="ps-new-row">
+              <label class="ps-new-label" for="newDocColorProfile">Color Profile:</label>
+              <select id="newDocColorProfile" class="ps-new-input" style="flex:1;">
+                <option value="sRGB IEC61966-2.1" selected>Working RGB: sRGB IEC61966-2.1</option>
+                <option value="Adobe RGB (1998)">Adobe RGB (1998)</option>
+                <option value="ProPhoto RGB">ProPhoto RGB</option>
+                <option value="none">Don't Color Manage This Document</option>
+              </select>
+            </div>
+            <div class="ps-new-row">
+              <label class="ps-new-label" for="newDocPixelAspect">Pixel Aspect Ratio:</label>
+              <select id="newDocPixelAspect" class="ps-new-input" style="flex:1;">
+                <option value="square" selected>Square Pixels</option>
+                <option value="dv_ntsc">D1/DV NTSC (0.91)</option>
+                <option value="hdv_1080">HDV 1080/DVCPRO HD 720 (1.33)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="ps-new-right">
+          <button type="button" class="ps-dialog-btn ok-default" id="okNewDocBtn">OK</button>
+          <button type="button" class="ps-dialog-btn" id="cancelNewDocBtn">Cancel</button>
+          <button type="button" class="ps-dialog-btn" id="savePresetBtn">Save Preset...</button>
+          <button type="button" class="ps-dialog-btn" id="deletePresetBtn" disabled>Delete Preset...</button>
+          <button type="button" class="ps-dialog-btn" id="deviceCentralBtn">Device Central...</button>
+
+          <div class="ps-image-size-box">
+            <span>Image Size:</span>
+            <strong id="psCalcImageSize">24.9M</strong>
+            <span id="psCalcPixelDims" style="font-size:10px; color:#555;">2480 &times; 3508 px</span>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1262,6 +1530,7 @@
     <div class="modal-box" style="width:410px;">
       <div class="modal-title">Adobe Photoshop Keyboard Shortcuts</div>
       <table class="shortcut-table">
+        <tr><td>New Document Dialog</td><td>Ctrl+N</td></tr>
         <tr><td>Open / Drag &amp; Drop Image / Paste</td><td>Ctrl+O / Drop / Ctrl+V</td></tr>
         <tr><td>Move Tool</td><td>V</td></tr>
         <tr><td>Marquee Selection (Cycle Rect / Elliptical)</td><td>M / Shift + M</td></tr>
@@ -1325,6 +1594,8 @@
 
       let zoomLevel = 1;
       let docName = 'Untitled-1';
+      let docResolutionPPI = 72;
+      let docColorModeLabel = 'RGB/8';
       let adjBaseSnapshot = null;
 
       function createLayerCanvas(w, h, fillColor = null) {
@@ -1347,9 +1618,9 @@
 
       function updateStatusBar() {
         const pct = Math.round(zoomLevel * 100);
-        document.getElementById('docTabTitle').textContent = `${docName} @ ${pct}% (RGB/8)`;
+        document.getElementById('docTabTitle').textContent = `${docName} @ ${pct}% (${docColorModeLabel})`;
         document.getElementById('statusZoom').textContent = `${pct}%`;
-        document.getElementById('statusDims').textContent = `Doc: ${canvas.width} px × ${canvas.height} px (300 ppi)`;
+        document.getElementById('statusDims').textContent = `Doc: ${canvas.width} px × ${canvas.height} px (${docResolutionPPI} ppi)`;
         document.getElementById('statusTool').textContent = `Tool: ${toolNames[currentTool] || currentTool}`;
       }
 
@@ -1524,12 +1795,16 @@
         syncLayerControlsUI();
       }
 
-      function initDefaultWorkspace() {
+      function initDefaultWorkspace(bgFill = '#ffffff', bgName = 'Background', isLocked = true) {
         layers = [
-          { name: 'Background', visible: true, locked: true, opacity: 100, blendMode: 'source-over', canvas: createLayerCanvas(canvas.width, canvas.height, '#ffffff') },
-          { name: 'Layer 1', visible: true, locked: false, opacity: 100, blendMode: 'source-over', canvas: createLayerCanvas(canvas.width, canvas.height, null) }
+          { name: bgName, visible: true, locked: isLocked, opacity: 100, blendMode: 'source-over', canvas: createLayerCanvas(canvas.width, canvas.height, bgFill) }
         ];
-        selectedLayerIndex = 1;
+        if (bgFill !== null) {
+          layers.push({ name: 'Layer 1', visible: true, locked: false, opacity: 100, blendMode: 'source-over', canvas: createLayerCanvas(canvas.width, canvas.height, null) });
+          selectedLayerIndex = 1;
+        } else {
+          selectedLayerIndex = 0;
+        }
         historyStack = [];
         historyIndex = -1;
         adjBaseSnapshot = null;
@@ -1753,7 +2028,321 @@
         syncFgColor(hex);
       });
 
-      // Free Transform (Ctrl+T)
+      // =========================================================================
+      // AUTHENTIC ADOBE PHOTOSHOP "NEW" DOCUMENT DIALOG (Ctrl+N) LOGIC
+      // =========================================================================
+      const presetCategories = {
+        clipboard: [
+          { label: 'Clipboard (1918 × 1029 px)', w: 1918, h: 1029, unit: 'pixels', res: 72 }
+        ],
+        default_ps: [
+          { label: 'Default Photoshop Size (7 × 5 in)', w: 7, h: 5, unit: 'inches', res: 300 }
+        ],
+        us_paper: [
+          { label: 'Letter (8.5 × 11 in)', w: 8.5, h: 11, unit: 'inches', res: 300 },
+          { label: 'Legal (8.5 × 14 in)', w: 8.5, h: 14, unit: 'inches', res: 300 },
+          { label: 'Tabloid (11 × 17 in)', w: 11, h: 17, unit: 'inches', res: 300 }
+        ],
+        intl_paper: [
+          { label: 'A4 (210 × 297 mm)', w: 210, h: 297, unit: 'mm', res: 300 },
+          { label: 'A6 (105 × 148 mm)', w: 105, h: 148, unit: 'mm', res: 300 },
+          { label: 'A5 (148 × 210 mm)', w: 148, h: 210, unit: 'mm', res: 300 },
+          { label: 'A3 (297 × 420 mm)', w: 297, h: 420, unit: 'mm', res: 300 },
+          { label: 'B5 (176 × 250 mm)', w: 176, h: 250, unit: 'mm', res: 300 }
+        ],
+        photo: [
+          { label: 'Passport Standard (35 × 45 mm)', w: 35, h: 45, unit: 'mm', res: 300 },
+          { label: 'US Passport (2 × 2 in)', w: 2, h: 2, unit: 'inches', res: 300 },
+          { label: 'Landscape, 6 × 4 in', w: 6, h: 4, unit: 'inches', res: 300 },
+          { label: 'Portrait, 4 × 6 in', w: 4, h: 6, unit: 'inches', res: 300 },
+          { label: 'Landscape, 7 × 5 in', w: 7, h: 5, unit: 'inches', res: 300 },
+          { label: 'Portrait, 5 × 7 in', w: 5, h: 7, unit: 'inches', res: 300 },
+          { label: 'Landscape, 10 × 8 in', w: 10, h: 8, unit: 'inches', res: 300 }
+        ],
+        web: [
+          { label: 'Full HD (1920 × 1080 px)', w: 1920, h: 1080, unit: 'pixels', res: 72 },
+          { label: 'Web Large (1366 × 768 px)', w: 1366, h: 768, unit: 'pixels', res: 72 },
+          { label: 'Web Small (1024 × 768 px)', w: 1024, h: 768, unit: 'pixels', res: 72 }
+        ],
+        custom: []
+      };
+
+      // Load user-saved presets from localStorage
+      let savedUserPresets = {};
+      try {
+        savedUserPresets = JSON.parse(localStorage.getItem('ps_cs6_user_presets') || '{}');
+      } catch (e) {
+        savedUserPresets = {};
+      }
+
+      let prevWUnit = 'mm';
+      let prevHUnit = 'mm';
+
+      function toPixels(val, unit, ppi) {
+        if (unit === 'pixels') return val;
+        if (unit === 'inches') return val * ppi;
+        if (unit === 'cm') return (val / 2.54) * ppi;
+        if (unit === 'mm') return (val / 25.4) * ppi;
+        return val;
+      }
+
+      function fromPixels(px, unit, ppi) {
+        if (unit === 'pixels') return Math.round(px);
+        if (unit === 'inches') return +(px / ppi).toFixed(2);
+        if (unit === 'cm') return +((px / ppi) * 2.54).toFixed(2);
+        if (unit === 'mm') return +((px / ppi) * 25.4).toFixed(1);
+        return Math.round(px);
+      }
+
+      function getDialogPPI() {
+        const res = parseFloat(document.getElementById('newDocRes').value) || 72;
+        const unit = document.getElementById('newDocResUnit').value;
+        return unit === 'ppcm' ? res * 2.54 : res;
+      }
+
+      function getDialogPixelDimensions() {
+        const ppi = getDialogPPI();
+        const wVal = parseFloat(document.getElementById('newDocW').value) || 840;
+        const hVal = parseFloat(document.getElementById('newDocH').value) || 600;
+        const wUnit = document.getElementById('newDocWUnit').value;
+        const hUnit = document.getElementById('newDocHUnit').value;
+        const pxW = Math.max(1, Math.min(8000, Math.round(toPixels(wVal, wUnit, ppi))));
+        const pxH = Math.max(1, Math.min(8000, Math.round(toPixels(hVal, hUnit, ppi))));
+        return { pxW, pxH, ppi: Math.round(ppi) };
+      }
+
+      function updateDialogImageSizeReadout() {
+        const { pxW, pxH } = getDialogPixelDimensions();
+        const mode = document.getElementById('newDocColorMode').value;
+        const bits = parseInt(document.getElementById('newDocBitDepth').value, 10) || 8;
+
+        let channels = 3;
+        if (mode === 'Grayscale' || mode === 'Bitmap') channels = 1;
+        else if (mode === 'CMYK Color') channels = 4;
+
+        const bytesPerChannel = bits / 8;
+        const totalBytes = pxW * pxH * channels * bytesPerChannel;
+
+        let formattedSize = '';
+        if (totalBytes >= 1024 * 1024) {
+          formattedSize = (totalBytes / (1024 * 1024)).toFixed(2) + 'M';
+        } else {
+          formattedSize = Math.max(1, Math.round(totalBytes / 1024)) + 'K';
+        }
+
+        document.getElementById('psCalcImageSize').textContent = formattedSize;
+        document.getElementById('psCalcPixelDims').textContent = `${pxW} × ${pxH} px`;
+      }
+
+      function refreshUserPresetsInDropdown() {
+        const presetSel = document.getElementById('docPresetSelect');
+        // Remove previously injected user preset options
+        Array.from(presetSel.querySelectorAll('option[data-user-preset="1"]')).forEach(o => o.remove());
+        Object.keys(savedUserPresets).forEach(key => {
+          const opt = document.createElement('option');
+          opt.value = 'user:' + key;
+          opt.textContent = key;
+          opt.dataset.userPreset = '1';
+          presetSel.insertBefore(opt, presetSel.querySelector('option[value="custom"]'));
+        });
+      }
+
+      function populateSizeSubDropdown(category) {
+        const subSel = document.getElementById('docSizeSubSelect');
+        const delBtn = document.getElementById('deletePresetBtn');
+        subSel.innerHTML = '';
+
+        if (category.startsWith('user:')) {
+          const name = category.slice(5);
+          const p = savedUserPresets[name];
+          subSel.disabled = true;
+          delBtn.disabled = false;
+          if (p) {
+            document.getElementById('newDocW').value = p.w;
+            document.getElementById('newDocH').value = p.h;
+            document.getElementById('newDocWUnit').value = p.wUnit;
+            document.getElementById('newDocHUnit').value = p.hUnit;
+            prevWUnit = p.wUnit;
+            prevHUnit = p.hUnit;
+            document.getElementById('newDocRes').value = p.res;
+            document.getElementById('newDocResUnit').value = p.resUnit;
+            document.getElementById('newDocColorMode').value = p.colorMode;
+            document.getElementById('newDocBitDepth').value = p.bitDepth;
+            document.getElementById('newDocBgContents').value = p.bgContents;
+          }
+          updateDialogImageSizeReadout();
+          return;
+        }
+
+        delBtn.disabled = true;
+        const items = presetCategories[category] || [];
+        if (items.length === 0) {
+          subSel.disabled = true;
+          updateDialogImageSizeReadout();
+          return;
+        }
+
+        subSel.disabled = false;
+        items.forEach((item, i) => {
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = item.label;
+          subSel.appendChild(opt);
+        });
+        applySubPresetItem(items[0]);
+      }
+
+      function applySubPresetItem(item) {
+        if (!item) return;
+        document.getElementById('newDocW').value = item.w;
+        document.getElementById('newDocH').value = item.h;
+        document.getElementById('newDocWUnit').value = item.unit;
+        document.getElementById('newDocHUnit').value = item.unit;
+        prevWUnit = item.unit;
+        prevHUnit = item.unit;
+        document.getElementById('newDocRes').value = item.res;
+        document.getElementById('newDocResUnit').value = 'ppi';
+        updateDialogImageSizeReadout();
+      }
+
+      document.getElementById('docPresetSelect').addEventListener('change', (e) => {
+        populateSizeSubDropdown(e.target.value);
+      });
+
+      document.getElementById('docSizeSubSelect').addEventListener('change', (e) => {
+        const cat = document.getElementById('docPresetSelect').value;
+        const items = presetCategories[cat] || [];
+        const idx = parseInt(e.target.value, 10) || 0;
+        applySubPresetItem(items[idx]);
+      });
+
+      document.getElementById('newDocWUnit').addEventListener('change', (e) => {
+        const newUnit = e.target.value;
+        const ppi = getDialogPPI();
+        const oldVal = parseFloat(document.getElementById('newDocW').value) || 0;
+        const px = toPixels(oldVal, prevWUnit, ppi);
+        document.getElementById('newDocW').value = fromPixels(px, newUnit, ppi);
+        prevWUnit = newUnit;
+        updateDialogImageSizeReadout();
+      });
+
+      document.getElementById('newDocHUnit').addEventListener('change', (e) => {
+        const newUnit = e.target.value;
+        const ppi = getDialogPPI();
+        const oldVal = parseFloat(document.getElementById('newDocH').value) || 0;
+        const px = toPixels(oldVal, prevHUnit, ppi);
+        document.getElementById('newDocH').value = fromPixels(px, newUnit, ppi);
+        prevHUnit = newUnit;
+        updateDialogImageSizeReadout();
+      });
+
+      ['newDocW', 'newDocH', 'newDocRes', 'newDocResUnit', 'newDocColorMode', 'newDocBitDepth'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateDialogImageSizeReadout);
+        document.getElementById(id).addEventListener('change', updateDialogImageSizeReadout);
+      });
+
+      // Toggle Advanced section inside New dialog
+      document.getElementById('psAdvToggle').addEventListener('click', () => {
+        const sec = document.getElementById('psAdvancedSection');
+        const arrow = document.getElementById('psAdvArrow');
+        const isOpen = sec.classList.toggle('open');
+        arrow.innerHTML = isOpen ? '&#9652;' : '&#9662;';
+      });
+
+      // Save Preset... button
+      document.getElementById('savePresetBtn').addEventListener('click', () => {
+        const suggested = document.getElementById('newDocName').value.trim() || 'Custom Preset';
+        const presetName = prompt('New Document Preset Name:', suggested);
+        if (!presetName) return;
+        savedUserPresets[presetName] = {
+          w: parseFloat(document.getElementById('newDocW').value) || 840,
+          h: parseFloat(document.getElementById('newDocH').value) || 600,
+          wUnit: document.getElementById('newDocWUnit').value,
+          hUnit: document.getElementById('newDocHUnit').value,
+          res: parseFloat(document.getElementById('newDocRes').value) || 300,
+          resUnit: document.getElementById('newDocResUnit').value,
+          colorMode: document.getElementById('newDocColorMode').value,
+          bitDepth: document.getElementById('newDocBitDepth').value,
+          bgContents: document.getElementById('newDocBgContents').value
+        };
+        try {
+          localStorage.setItem('ps_cs6_user_presets', JSON.stringify(savedUserPresets));
+        } catch (e) {}
+        refreshUserPresetsInDropdown();
+        document.getElementById('docPresetSelect').value = 'user:' + presetName;
+        populateSizeSubDropdown('user:' + presetName);
+      });
+
+      // Delete Preset... button
+      document.getElementById('deletePresetBtn').addEventListener('click', () => {
+        const cat = document.getElementById('docPresetSelect').value;
+        if (!cat.startsWith('user:')) return;
+        const name = cat.slice(5);
+        delete savedUserPresets[name];
+        try {
+          localStorage.setItem('ps_cs6_user_presets', JSON.stringify(savedUserPresets));
+        } catch (e) {}
+        refreshUserPresetsInDropdown();
+        document.getElementById('docPresetSelect').value = 'intl_paper';
+        populateSizeSubDropdown('intl_paper');
+      });
+
+      // Device Central... shortcut preset
+      document.getElementById('deviceCentralBtn').addEventListener('click', () => {
+        document.getElementById('docPresetSelect').value = 'web';
+        populateSizeSubDropdown('web');
+      });
+
+      function openNewModal() {
+        refreshUserPresetsInDropdown();
+        updateDialogImageSizeReadout();
+        document.getElementById('newDocModal').classList.add('show');
+        const nameInp = document.getElementById('newDocName');
+        nameInp.focus();
+        nameInp.select();
+      }
+
+      function createNewDocumentFromDialog() {
+        const { pxW, pxH, ppi } = getDialogPixelDimensions();
+        const enteredName = document.getElementById('newDocName').value.trim() || 'Untitled-1';
+        const mode = document.getElementById('newDocColorMode').value;
+        const bits = document.getElementById('newDocBitDepth').value;
+        const bgChoice = document.getElementById('newDocBgContents').value;
+
+        docName = enteredName;
+        docResolutionPPI = ppi;
+        const shortMode = mode === 'RGB Color' ? 'RGB' : (mode === 'CMYK Color' ? 'CMYK' : (mode === 'Grayscale' ? 'Gray' : 'Bitmap'));
+        docColorModeLabel = `${shortMode}/${bits}`;
+
+        canvas.width = pxW;
+        canvas.height = pxH;
+        zoomLevel = 1;
+        document.getElementById('canvasWrapper').style.transform = 'scale(1)';
+
+        closeModals();
+
+        if (bgChoice === 'transparent') {
+          initDefaultWorkspace(null, 'Layer 1', false);
+        } else if (bgChoice === 'bg_color') {
+          const bgHex = document.getElementById('bgColorPicker').value || '#ffffff';
+          initDefaultWorkspace(bgHex, 'Background', true);
+        } else {
+          initDefaultWorkspace('#ffffff', 'Background', true);
+        }
+      }
+
+      document.getElementById('okNewDocBtn').addEventListener('click', createNewDocumentFromDialog);
+      document.getElementById('cancelNewDocBtn').addEventListener('click', closeModals);
+      document.getElementById('closeNewDocX').addEventListener('click', closeModals);
+      document.getElementById('newDocTopBtn').addEventListener('click', openNewModal);
+
+      // Initialize New dialog presets on boot
+      refreshUserPresetsInDropdown();
+      populateSizeSubDropdown('intl_paper');
+
+      // =========================================================================
+      // FREE TRANSFORM (Ctrl+T)
+      // =========================================================================
       function startFreeTransform() {
         const target = layers[selectedLayerIndex];
         if (!target || target.locked) {
@@ -1821,7 +2410,9 @@
       document.getElementById('tfCancelBtn').addEventListener('click', cancelFreeTransform);
       document.getElementById('freeTransformBtn').addEventListener('click', startFreeTransform);
 
-      // Unified Image File Loader (Used by Open Button, Drag & Drop, and Clipboard Paste)
+      // =========================================================================
+      // UNIFIED IMAGE FILE LOADER (Open, Drag & Drop, Paste)
+      // =========================================================================
       function loadImageFile(file, asNewLayer = false) {
         if (!file || !file.type.startsWith('image/')) {
           alert('Please drop or select a valid image file (PNG, JPG, WebP, GIF, BMP).');
@@ -1834,7 +2425,6 @@
             canvasDropHint.style.display = 'none';
 
             if (asNewLayer) {
-              // Place dropped/selected image onto a new centered layer inside existing document
               const scale = Math.min(1, (canvas.width * 0.8) / img.width, (canvas.height * 0.8) / img.height);
               const pw = Math.max(1, Math.round(img.width * scale));
               const ph = Math.max(1, Math.round(img.height * scale));
@@ -1860,7 +2450,6 @@
               return;
             }
 
-            // Open as primary document preserving natural aspect ratio
             docName = file.name || 'Dropped_Image.png';
             sourcePhoto = img;
             const maxDim = 1600;
@@ -1890,29 +2479,22 @@
         reader.readAsDataURL(file);
       }
 
-      function triggerOpen() {
-        document.getElementById('photoFileInput').click();
-      }
-
-      function triggerPlaceLayer() {
-        document.getElementById('placeLayerFileInput').click();
-      }
+      function triggerOpen() { document.getElementById('photoFileInput').click(); }
+      function triggerPlaceLayer() { document.getElementById('placeLayerFileInput').click(); }
 
       document.getElementById('openPhotoBtn').addEventListener('click', triggerOpen);
-
       document.getElementById('photoFileInput').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (file) loadImageFile(file, false);
         e.target.value = '';
       });
-
       document.getElementById('placeLayerFileInput').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (file) loadImageFile(file, true);
         e.target.value = '';
       });
 
-      // Global Drag & Drop Support (Drop anywhere in the window; hold Shift while dropping to place as a new layer)
+      // Global Drag & Drop Support
       let dragCounter = 0;
 
       window.addEventListener('dragenter', (e) => {
@@ -1927,18 +2509,14 @@
       window.addEventListener('dragover', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (e.dataTransfer) {
-          e.dataTransfer.dropEffect = 'copy';
-        }
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
       });
 
       window.addEventListener('dragleave', (e) => {
         e.preventDefault();
         e.stopPropagation();
         dragCounter = Math.max(0, dragCounter - 1);
-        if (dragCounter === 0) {
-          dropOverlay.classList.remove('active');
-        }
+        if (dragCounter === 0) dropOverlay.classList.remove('active');
       });
 
       window.addEventListener('drop', (e) => {
@@ -1949,9 +2527,7 @@
 
         const files = e.dataTransfer ? e.dataTransfer.files : null;
         if (files && files.length > 0) {
-          // First dropped file opens as document (or places onto layer if Shift is held)
           loadImageFile(files[0], e.shiftKey);
-          // Any additional dropped files in a multi-file drop are added as extra layers
           for (let i = 1; i < files.length; i++) {
             loadImageFile(files[i], true);
           }
@@ -2440,6 +3016,7 @@
           canvas.width = a4W;
           canvas.height = a4H;
           docName = 'A4_Passport_Print_300DPI.psd';
+          docResolutionPPI = 300;
           canvasDropHint.style.display = 'none';
 
           const cols = parseInt(document.getElementById('passportCols').value, 10) || 6;
@@ -2506,7 +3083,7 @@
       function saveAsPng() {
         renderComposite();
         const link = document.createElement('a');
-        link.download = 'ProPhoto_CS6_Export.png';
+        link.download = `${docName.replace(/\.[^/.]+$/, '')}_Export.png`;
         link.href = canvas.toDataURL('image/png', 1.0);
         link.click();
       }
@@ -2514,41 +3091,21 @@
       function saveAsJpg() {
         renderComposite();
         const link = document.createElement('a');
-        link.download = 'ProPhoto_CS6_Export.jpg';
+        link.download = `${docName.replace(/\.[^/.]+$/, '')}_Export.jpg`;
         link.href = canvas.toDataURL('image/jpeg', 0.96);
         link.click();
       }
 
-      // Modals
-      function openNewModal() { document.getElementById('newDocModal').classList.add('show'); }
+      // Other Modals
       function openTrimModal() { document.getElementById('trimModal').classList.add('show'); }
       function openShortcutsModal() { document.getElementById('shortcutsModal').classList.add('show'); }
       function closeModals() {
         document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('show'));
       }
 
-      document.getElementById('cancelNewDocBtn').addEventListener('click', closeModals);
       document.getElementById('cancelTrimBtn').addEventListener('click', closeModals);
       document.getElementById('closeShortcutsBtn').addEventListener('click', closeModals);
       document.getElementById('shortcutsHelpBtn').addEventListener('click', openShortcutsModal);
-
-      document.getElementById('docPresetSelect').addEventListener('change', (e) => {
-        if (e.target.value === 'a4_300') {
-          document.getElementById('newDocW').value = 2480;
-          document.getElementById('newDocH').value = 3508;
-        } else if (e.target.value === 'passport_single') {
-          document.getElementById('newDocW').value = 413;
-          document.getElementById('newDocH').value = 531;
-        }
-      });
-
-      document.getElementById('okNewDocBtn').addEventListener('click', () => {
-        canvas.width = parseInt(document.getElementById('newDocW').value, 10) || 840;
-        canvas.height = parseInt(document.getElementById('newDocH').value, 10) || 600;
-        docName = 'Untitled-1';
-        closeModals();
-        initDefaultWorkspace();
-      });
 
       document.getElementById('okTrimBtn').addEventListener('click', () => {
         renderComposite();
@@ -2595,7 +3152,9 @@
           canvas.height = 600;
           sourcePhoto = null;
           docName = 'Untitled-1';
-          initDefaultWorkspace();
+          docResolutionPPI = 72;
+          docColorModeLabel = 'RGB/8';
+          initDefaultWorkspace('#ffffff', 'Background', true);
         },
         saveAsPng,
         saveAsJpg,
@@ -2696,7 +3255,7 @@
           el.style.display = el.style.display === 'none' ? 'flex' : 'none';
         },
         openShortcutsModal,
-        aboutApp: () => alert('ProPhoto Studio CS6 — Drag & Drop + Full Adobe Keyboard Shortcuts & A4 Passport Print Studio')
+        aboutApp: () => alert('ProPhoto Studio CS6 — Professional New Document Dialog, Drag & Drop, and A4 Passport Print Studio')
       };
 
       document.querySelectorAll('.dropdown-row[data-action]').forEach(row => {
@@ -2744,6 +3303,18 @@
 
       // Keyboard Shortcuts
       window.addEventListener('keydown', (e) => {
+        const newModalOpen = document.getElementById('newDocModal').classList.contains('show');
+        if (newModalOpen) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            createNewDocumentFromDialog();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeModals();
+          }
+          return;
+        }
+
         if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
 
         if (e.code === 'Space' && !e.repeat) {
@@ -2771,7 +3342,13 @@
         const key = e.key.toLowerCase();
 
         if (mod) {
-          if (key === 'z' && !e.shiftKey) {
+          if (key === 'n' && !e.shiftKey) {
+            e.preventDefault();
+            openNewModal();
+          } else if (key === 'n' && e.shiftKey) {
+            e.preventDefault();
+            addLayer();
+          } else if (key === 'z' && !e.shiftKey) {
             e.preventDefault();
             undoStep();
           } else if ((key === 'z' && e.shiftKey) || key === 'y') {
@@ -2786,9 +3363,6 @@
           } else if (key === 'j') {
             e.preventDefault();
             duplicateActiveLayer();
-          } else if (key === 'n' && e.shiftKey) {
-            e.preventDefault();
-            addLayer();
           } else if (key === 's') {
             e.preventDefault();
             saveAsPng();
@@ -2826,7 +3400,7 @@
       });
 
       resetDefaultColors();
-      initDefaultWorkspace();
+      initDefaultWorkspace('#ffffff', 'Background', true);
     })();
   </script>
 </body>
