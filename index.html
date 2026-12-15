@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProPhoto Studio - Web Editor & Passport Sheet Generator</title>
+  <style>
+    :root {
+      --bg-dark: #1e1e1e;
+      --panel-bg: #252526;
+      --border-color: #3c3c3c;
+      --accent: #0078d4;
+      --accent-hover: #1084d8;
+      --text-main: #e0e0e0;
+      --text-muted: #999999;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Menu Bar */
+    header {
+      background-color: #323233;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 13px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: bold;
+    }
+
+    .ps-badge {
+      background: #001e36;
+      color: #31a8ff;
+      border: 1px solid #31a8ff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .top-actions button, .file-label {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-left: 8px;
+    }
+
+    .top-actions button:hover, .file-label:hover {
+      background: var(--accent-hover);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Left Toolbar */
+    .toolbar {
+      width: 50px;
+      background-color: var(--panel-bg);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 10px;
+      gap: 10px;
+    }
+
+    .tool-btn {
+      width: 36px;
+      height: 36px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-main);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tool-btn:hover {
+      background: #383838;
+    }
+
+    .tool-btn.active {
+      background: #1b1b1c;
+      border-color: var(--accent);
+      color: #31a8ff;
+    }
+
+    /* Center Canvas Area */
+    .canvas-container {
+      flex: 1;
+      background-color: #181818;
+      background-image: 
+        linear-gradient(45deg, #222 25%, transparent 25%), 
+        linear-gradient(-45deg, #222 25%, transparent 25%), 
+        linear-gradient(45deg, transparent 75%, #222 75%), 
+        linear-gradient(-45deg, transparent 75%, #222 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+      padding: 30px;
+    }
+
+    canvas {
+      background: white;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* Right Properties & Layers Panel */
+    .right-panel {
+      width: 280px;
+      background-color: var(--panel-bg);
+      border-left: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .panel-section {
+      padding: 15px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      font-weight: bold;
+    }
+
+    .control-group {
+      margin-bottom: 12px;
+    }
+
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    input[type="number"], select {
+      width: 100%;
+      background: #3c3c3c;
+      color: white;
+      border: 1px solid #555;
+      padding: 6px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    .action-btn {
+      width: 100%;
+      background: #3a3d41;
+      color: white;
+      border: 1px solid #555;
+      padding: 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .action-btn:hover {
+      background: #4a4e54;
+    }
+
+    .action-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .layer-item {
+      background: #37373d;
+      padding: 8px 10px;
+      border-radius: 3px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      border-left: 3px solid var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <header>
+    <div class="brand">
+      <span class="ps-badge">Ps</span>
+      <span>ProPhoto Studio</span>
+    </div>
+    <div class="top-actions">
+      <label for="imageUpload" class="file-label">Open Photo</label>
+      <input type="file" id="imageUpload" accept="image/*" />
+      <button onclick="resetCanvas()">Reset</button>
+      <button onclick="downloadImage()">Export PNG / Print</button>
+    </div>
+  </header>
+
+  <!-- Workspace -->
+  <div class="workspace">
+    <!-- Left Toolbar -->
+    <div class="toolbar">
+      <button class="tool-btn active" id="tool-select" title="Move / View" onclick="setTool('select')">✥</button>
+      <button class="tool-btn" id="tool-brush" title="Brush Tool" onclick="setTool('brush')">✎</button>
+      <button class="tool-btn" id="tool-eraser" title="White Eraser (Background Cleanup)" onclick="setTool('eraser')">⌫</button>
+    </div>
+
+    <!-- Center Canvas -->
+    <div class="canvas-container">
+      <canvas id="editorCanvas" width="800" height="600"></canvas>
+    </div>
+
+    <!-- Right Properties Panel -->
+    <div class="right-panel">
+      
+      <!-- Adjustments -->
+      <div class="panel-section">
+        <div class="panel-title">Image Adjustments</div>
+        <div class="control-group">
+          <label><span>Brightness</span><span id="val-bright">100%</span></label>
+          <input type="range" id="brightness" min="50" max="150" value="100" oninput="applyFilters()">
+        </div>
+        <div class="control-group">
+          <label><span>Contrast</span><span id="val-contrast">100%</span></label>
+          <input type="range" id="contrast" min="50" max="150" value="100" oninput="applyFilters()">
+        </div>
+        <div class="control-group">
+          <label><span>Brush / Eraser Size</span><span id="val-brush">15px</span></label>
+          <input type="range" id="brushSize" min="2" max="60" value="15" oninput="updateBrushSize()">
+        </div>
+        <div class="control-group">
+          <label><span>Brush Color</span></label>
+          <input type="color" id="brushColor" value="#000000" style="width:100%; height:28px; border:none; background:none;">
+        </div>
+      </div>
+
+      <!-- Passport Sheet Layout Generator -->
+      <div class="panel-section">
+        <div class="panel-title">A4 Passport Print Sheet</div>
+        <div class="control-group">
+          <label><span>Columns per Row</span></label>
+          <input type="number" id="colsInput" value="6" min="1" max="8">
+        </div>
+        <div class="control-group">
+          <label><span>Rows</span></label>
+          <input type="number" id="rowsInput" value="1" min="1" max="6">
+        </div>
+        <div class="control-group">
+          <label><span>Top Margin (px)</span></label>
+          <input type="number" id="marginTopInput" value="30" min="0" max="300">
+        </div>
+        <div class="control-group">
+          <label><input type="checkbox" id="cropMarks" checked> Include Print Cut Marks</label>
+        </div>
+        <button class="action-btn primary" onclick="generateA4PassportSheet()">Generate A4 Print Sheet</button>
+      </div>
+
+      <!-- Layers -->
+      <div class="panel-section">
+        <div class="panel-title">Layers</div>
+        <div id="layerList">
+          <div class="layer-item">
+            <span>👁 Layer 1 - Main Canvas</span>
+          </div>
+          <div class="layer-item" style="border-left-color: #666;">
+            <span>🔒 Background (White)</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('editorCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let originalImage = null;
+    let currentTool = 'select';
+    let isDrawing = false;
+    let brushSize = 15;
+
+    // Initialize white canvas
+    function initCanvas() {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    initCanvas();
+
+    // Load User Image
+    document.getElementById('imageUpload').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          originalImage = img;
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Tool Switching
+    function setTool(tool) {
+      currentTool = tool;
+      document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('tool-' + tool).classList.add('active');
+    }
+
+    function updateBrushSize() {
+      brushSize = document.getElementById('brushSize').value;
+      document.getElementById('val-brush').innerText = brushSize + 'px';
+    }
+
+    // Canvas Drawing Events (Brush & White Eraser)
+    canvas.addEventListener('mousedown', (e) => {
+      if (currentTool === 'select') return;
+      isDrawing = true;
+      draw(e);
+    });
+
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', () => isDrawing = false);
+    canvas.addEventListener('mouseout', () => isDrawing = false);
+
+    function draw(e) {
+      if (!isDrawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+
+      ctx.lineWidth = brushSize;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = currentTool === 'eraser' ? '#ffffff' : document.getElementById('brushColor').value;
+
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    }
+
+    canvas.addEventListener('mouseup', () => {
+      ctx.beginPath();
+    });
+
+    // Brightness & Contrast Adjustments
+    function applyFilters() {
+      if (!originalImage) return;
+      const b = document.getElementById('brightness').value;
+      const c = document.getElementById('contrast').value;
+      document.getElementById('val-bright').innerText = b + '%';
+      document.getElementById('val-contrast').innerText = c + '%';
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.filter = `brightness(${b}%) contrast(${c}%)`;
+      ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
+      ctx.filter = 'none';
+    }
+
+    // Generate A4 Passport Print Layout (300 DPI equivalent: 2480 x 3508 px)
+    function generateA4PassportSheet() {
+      if (!originalImage) {
+        alert("Please open a photo first using 'Open Photo'.");
+        return;
+      }
+
+      // Snapshot current edited canvas as the passport source
+      const editedSource = new Image();
+      editedSource.src = canvas.toDataURL();
+
+      editedSource.onload = function() {
+        const a4Width = 2480;
+        const a4Height = 3508;
+        canvas.width = a4Width;
+        canvas.height = a4Height;
+
+        // Fill A4 background white
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, a4Width, a4Height);
+
+        const cols = parseInt(document.getElementById('colsInput').value) || 6;
+        const rows = parseInt(document.getElementById('rowsInput').value) || 1;
+        const marginTop = parseInt(document.getElementById('marginTopInput').value) || 30;
+        const showMarks = document.getElementById('cropMarks').checked;
+
+        const sideMargin = 60;
+        const gap = 25;
+        const availableWidth = a4Width - (sideMargin * 2) - (gap * (cols - 1));
+        const photoWidth = Math.floor(availableWidth / cols);
+        // Standard passport aspect ratio ~ 35mm x 45mm (1 : 1.285)
+        const photoHeight = Math.floor(photoWidth * 1.285);
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = sideMargin + c * (photoWidth + gap);
+            const y = marginTop + r * (photoHeight + gap);
+
+            // Draw Passport Photo
+            ctx.drawImage(editedSource, x, y, photoWidth, photoHeight);
+
+            // Draw thin border & cut marks
+            ctx.strokeStyle = '#cccccc';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, photoWidth, photoHeight);
+
+            if (showMarks) {
+              ctx.strokeStyle = '#555555';
+              ctx.lineWidth = 2;
+              const markLen = 15;
+              // Top-left tick
+              ctx.beginPath();
+              ctx.moveTo(x, y - markLen); ctx.lineTo(x, y - 4);
+              ctx.moveTo(x - markLen, y); ctx.lineTo(x - 4, y);
+              // Bottom-right tick
+              ctx.moveTo(x + photoWidth, y + photoHeight + 4); ctx.lineTo(x + photoWidth, y + photoHeight + markLen);
+              ctx.moveTo(x + photoWidth + 4, y + photoHeight); ctx.lineTo(x + photoWidth + markLen, y + photoHeight);
+              ctx.stroke();
+            }
+          }
+        }
+      };
+    }
+
+    function resetCanvas() {
+      if (!originalImage) return;
+      document.getElementById('brightness').value = 100;
+      document.getElementById('contrast').value = 100;
+      document.getElementById('val-bright').innerText = '100%';
+      document.getElementById('val-contrast').innerText = '100%';
+      canvas.width = originalImage.width;
+      canvas.height = originalImage.height;
+      ctx.drawImage(originalImage, 0, 0);
+    }
+
+    function downloadImage() {
+      const link = document.createElement('a');
+      link.download = 'A4_Passport_Print.png';
+      link.href = canvas.toDataURL('image/png', 1.0);
+      link.click();
+    }
+  </script>
+</body>
+</html>
